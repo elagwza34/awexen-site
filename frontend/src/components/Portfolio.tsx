@@ -26,7 +26,7 @@ export default function Portfolio() {
             return (
             <Reveal key={p.id ?? p.slug ?? p.title} delay={(i % 3) * 90}>
               <Spotlight className="group flex h-full flex-col overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-[var(--shadow-soft)] transition-all duration-400 hover:-translate-y-2 hover:border-brand-500/40 hover:shadow-[var(--shadow-lift)]">
-                <div className="relative aspect-16/10 overflow-hidden bg-ink-100">
+                <div className="relative aspect-16/10 bg-ink-100 overflow-hidden">
                   {p.site ? (
                     <a href={p.site} target="_blank" rel="noreferrer" className="block h-full">
                       <SmartImage
@@ -51,19 +51,14 @@ export default function Portfolio() {
                   <span className="absolute right-3 top-3 rounded-full bg-white/92 px-3 py-1 text-[11.5px] font-bold text-ink-700 backdrop-blur">
                     {projectTag}
                   </span>
-
-                  <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 p-4 relative z-20 transition-opacity duration-300 opacity-100">
-                    {p.site && <a
-                      href={p.site}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-[12.5px] font-bold text-white hover:bg-brand-400"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      {t("portfolio.visitSite")}
-                    </a>}
-                  </div>
                 </div>
+
+                {p.site && (
+                  <a href={p.site} target="_blank" rel="noreferrer" className="absolute inset-x-0 bottom-0 flex items-center gap-2 p-4 relative z-50">
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    {t("portfolio.visitSite")}
+                  </a>
+                )}
 
                 <div className="flex flex-1 flex-col p-5">
                   <h3 className="text-[19px] font-extrabold text-ink-900 transition-colors group-hover:text-brand-600">
