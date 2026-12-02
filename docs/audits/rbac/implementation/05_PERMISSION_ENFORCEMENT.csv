@@ -73,7 +73,7 @@ applications,delete,implemented,"Dashboard, restrictive Data API policies and pr
 applications,view_sensitive,implemented,"Dashboard, restrictive Data API policies and protected deletion RPC; inbox fixture preserves accepted records."
 ai,view,implemented,Dashboard and settings RPC; view-only denial and granted settings write tested locally.
 ai,edit,implemented,Dashboard and settings RPC; view-only denial and granted settings write tested locally.
-ai,manage,partial,Dashboard control and Edge guard; provider execution requires staging
+ai,manage,implemented,"Dashboard control and Auth-bound Edge gate require AI view and manage. Mocked provider confirms authorized execution, denial before provider call, and safe error responses. Real provider credentials remain staging-dependent."
 knowledge,view,implemented,"Dashboard, restrictive table RLS and independent record permissions exercised in knowledge-permissions.sql. Published answers remain public."
 knowledge,create,implemented,"Dashboard, restrictive table RLS and independent record permissions exercised in knowledge-permissions.sql. Published answers remain public."
 knowledge,edit,implemented,"Dashboard, restrictive table RLS and independent record permissions exercised in knowledge-permissions.sql. Published answers remain public."
