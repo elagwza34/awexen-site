@@ -143,8 +143,10 @@ export function PricingSettingsPanel({ canEdit }: { canEdit: boolean }) {
 
   useEffect(() => {
     if (!supabase) return;
-    void supabase.from("pricing_settings").select("*").eq("id", 1).maybeSingle().then(({ data }) => {
-      if (data) setForm({ installments_enabled: Boolean(data.installments_enabled), installment_markup_percent: Number(data.installment_markup_percent), installment_count: Number(data.installment_count) });
+    void supabase.rpc("awexen_read_installment_policy").maybeSingle().then(({ data, error }) => {
+      if (error) setMessage(error.message);
+      const row = data as Partial<typeof form> | null;
+      if (row) setForm({ installments_enabled: Boolean(row.installments_enabled), installment_markup_percent: Number(row.installment_markup_percent), installment_count: Number(row.installment_count) });
     });
   }, []);
 

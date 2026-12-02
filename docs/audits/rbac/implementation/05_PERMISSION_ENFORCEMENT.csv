@@ -1,9 +1,9 @@
 module,action,granular_enforcement,boundary_or_gap
 overview,view,implemented,Dashboard route and invoker overview RPC; component counts respect source RLS; overview fixture.
 analytics,view,unimplemented,Registry and editor only. Existing application authorization remains.
-analytics,export,unimplemented,Analytics report loader is disconnected and the existing panel exposes no export action.
+analytics,export,non_applicable,Analytics report loader is disconnected and the existing panel exposes no export action.
 monitoring,view,implemented,"Dashboard route and navigation, client-events GET, service-only telemetry table"
-monitoring,manage,unimplemented,Monitoring GET reads aggregated telemetry; refresh repeats GET and no administrative mutation is present.
+monitoring,manage,non_applicable,Monitoring GET reads aggregated telemetry; refresh repeats GET and no administrative mutation is present.
 messages,view,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
 messages,edit,unimplemented,"Current Messages InboxManager receives no status options, and there is no migrated edit operation."
 messages,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
@@ -87,9 +87,9 @@ inquiries,view,partial,Dashboard requires view and sensitive grants; Data API an
 inquiries,edit,partial,Status control and Data API update gated; dedicated action fixture coverage incomplete.
 inquiries,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
 inquiries,view_sensitive,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
-pricing,view,partial,Dashboard route and navigation gated; installment terms remain public
+pricing,view,implemented,Staff dashboard RPC and public terms compatibility verified by pricing-read-permissions.sql.
 pricing,edit,implemented,"Dashboard form, guarded update RPC, direct browser table writes revoked"
-pricing,view_financial,unimplemented,Existing installment terms are deliberately public and no private financial projection was found.
+pricing,view_financial,non_applicable,Existing installment terms are deliberately public and no private financial projection was found.
 users,view,unimplemented,Registry and editor only. Existing application authorization remains.
 users,create,unimplemented,Registry and editor only. Existing application authorization remains.
 users,edit,unimplemented,Registry and editor only. Existing application authorization remains.
