@@ -100,13 +100,25 @@ export default function PortfolioDetail() {
         <div className="container-x">
           <Reveal>
             <div className="overflow-hidden rounded-3xl border border-ink-100 bg-ink-50 shadow-[var(--shadow-soft)]">
-              <SmartImage
-                src={project.image}
-                alt={`${t("portfolio.screenshotOf")} ${title}`}
-                label={title}
-                fallbackClass={project.accent}
-                className="aspect-[16/9] w-full object-cover object-top"
-              />
+              {project.site ? (
+                <a href={project.site} target="_blank" rel="noreferrer" className="block relative z-10">
+                  <SmartImage
+                    src={project.image}
+                    alt={`${t("portfolio.screenshotOf")} ${title}`}
+                    label={title}
+                    fallbackClass={project.accent}
+                    className="aspect-[16/9] w-full object-cover object-top"
+                  />
+                </a>
+              ) : (
+                <SmartImage
+                  src={project.image}
+                  alt={`${t("portfolio.screenshotOf")} ${title}`}
+                  label={title}
+                  fallbackClass={project.accent}
+                  className="aspect-[16/9] w-full object-cover object-top"
+                />
+              )}
             </div>
           </Reveal>
 
