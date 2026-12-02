@@ -13,12 +13,12 @@ support,create,unimplemented,Registry and editor only. Existing application auth
 support,edit,unimplemented,Registry and editor only. Existing application authorization remains.
 support,manage,unimplemented,Registry and editor only. Existing application authorization remains.
 support,view_sensitive,unimplemented,Registry and editor only. Existing application authorization remains.
-quotes,view,unimplemented,Registry and editor only. Existing application authorization remains.
-quotes,edit,unimplemented,Registry and editor only. Existing application authorization remains.
-quotes,delete,unimplemented,Registry and editor only. Existing application authorization remains.
-quotes,export,unimplemented,Registry and editor only. Existing application authorization remains.
-quotes,view_sensitive,unimplemented,Registry and editor only. Existing application authorization remains.
-quotes,view_financial,unimplemented,Registry and editor only. Existing application authorization remains.
+quotes,view,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
+quotes,edit,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
+quotes,delete,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
+quotes,export,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
+quotes,view_sensitive,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
+quotes,view_financial,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
 calculator,view,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
 calculator,create,unimplemented,Registry and editor only. Existing application authorization remains.
 calculator,edit,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.

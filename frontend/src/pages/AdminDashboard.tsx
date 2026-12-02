@@ -182,7 +182,6 @@ export default function AdminDashboard({ userId }: { userId: string }) {
   const visibleKeys = useMemo(() => new Set(visibleItems.map((item) => item.key)), [visibleItems]);
   const active = resolveAdminSection(searchParams.get("section"), visibleKeys);
   // حذف سجلات الموقع العامة متاح للمالك والمدير فقط؛ باقي الأدوار تقرأ وتحدّث فقط.
-  const canDeleteRecords = role === "owner" || role === "admin";
   const safeGoTo = (section: SectionKey) => {
     setMenuOpen(false);
     setNavSearch("");
@@ -338,7 +337,7 @@ export default function AdminDashboard({ userId }: { userId: string }) {
               { key: "service", label: "الخدمة" }, { key: "budget", label: "الميزانية" }, { key: "message", label: "الرسالة", wide: true },
             ]} />
           )}
-          {active === "quotes" && <QuoteInbox canDelete={canDeleteRecords} />}
+          {active === "quotes" && <QuoteInbox canDelete={permissions.has("quotes.delete")} canEdit={permissions.has("quotes.edit")} canExport={permissions.has("quotes.export")} />}
           {active === "calculator" && <CalculatorAdmin permissions={permissions} />}
           {active === "initiative" && (
             <InboxManager

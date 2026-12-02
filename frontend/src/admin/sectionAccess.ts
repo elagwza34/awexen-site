@@ -15,6 +15,7 @@ const viewRequirements: Partial<Record<SectionKey, readonly string[]>> = {
   applications: ["view", "view_sensitive"],
   inquiries: ["view", "view_sensitive"],
   clients: ["view", "view_sensitive"],
+  quotes: ["view", "view_sensitive", "view_financial"],
 };
 
 export function canViewGranularSection(section: SectionKey, permissions: ReadonlySet<string>): boolean | undefined {
