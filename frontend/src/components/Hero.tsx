@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Calculator, PlayCircle } from "lucide-react";
-import { useSection, useSectionButtons } from "../context/CmsContext";
+import { ArrowLeft, Calculator, Monitor } from "lucide-react";
+import { useCmsEditing, useSection, useSectionButtons } from "../context/CmsContext";
 import { useContent } from "../context/ContentContext";
 import { useLanguage } from "../context/LanguageContext";
 import { AnchorLink, CountUp, Reveal } from "./ui";
@@ -8,6 +8,7 @@ import CmsEditable from "../admin/cms/CmsEditable";
 import { FEATURES } from "../lib/features";
 
 import HeroEcosystem from "./HeroEcosystem";
+import HeroTypingLine, { heroTypingDuration } from "./HeroTypingLine";
 
 /* ------------------------------- Hero ---------------------------------- */
 export default function Hero() {
@@ -15,6 +16,9 @@ export default function Hero() {
   const { lang, t } = useLanguage();
   const cms = useSection("hero");
   const cmsButtons = useSectionButtons("hero");
+  const editing = useCmsEditing();
+  const title = cms.text("title", t("hero.title1"));
+  const highlight = cms.text("subtitle", t("hero.highlight"));
   const englishStatLabels = [
     "24/7 support",
     "Successful projects",
@@ -69,17 +73,16 @@ export default function Hero() {
                 جوه العنوان، والـhighlight يفضل زي ما هو دلوقتي. */}
             <CmsEditable section="hero" element="title">
               <h1
-                className={`mt-7 text-[clamp(1.35rem,6.6vw,4.4rem)] font-black leading-[1.16] tracking-tight text-white ${
+                className={`mt-7 text-[clamp(1.55rem,7.5vw,2.65rem)] font-black leading-[1.16] tracking-tight text-white sm:text-[clamp(1.35rem,6.6vw,4.4rem)] ${
                   lang === "ar"
                     ? "w-[min(94vw,62rem)] text-balance"
                     : "text-balance"
                 }`}
               >
-                {cms.text("title", t("hero.title1"))}
-                <br />
+                <HeroTypingLine text={title} disabled={editing} />
                 <CmsEditable section="hero" element="subtitle">
-                  <span className="text-gradient-brand">
-                    {cms.text("subtitle", t("hero.highlight"))}
+                  <span className="block">
+                    <HeroTypingLine text={highlight} delay={heroTypingDuration(title)} disabled={editing} className="text-gradient-brand" />
                   </span>
                 </CmsEditable>
               </h1>
@@ -111,9 +114,10 @@ export default function Hero() {
                   <AnchorLink
                     to={secondaryTo}
                     {...(secondary?.newTab ? { target: "_blank", rel: "noreferrer" } : {})}
-                    className="group inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.04] px-7 py-3.5 text-[15px] font-semibold text-white backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-500 hover:bg-brand-500 sm:w-auto"
+                    className="relative inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-brand-400 bg-white/[0.04] px-7 py-3.5 text-[15px] font-semibold text-white backdrop-blur transition-colors duration-300 hover:border-brand-300 hover:bg-brand-500/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-400 active:bg-brand-500/25 sm:w-auto"
                   >
-                    <PlayCircle className="h-[18px] w-[18px]" />
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border border-brand-400/60 opacity-0 motion-safe:animate-pulse-ring motion-safe:[animation-iteration-count:1]" />
+                    <Monitor aria-hidden="true" className="h-[18px] w-[18px] text-brand-400" />
                     {secondary?.text[lang === "ar" ? "ar" : "en"] || t("hero.ctaPrimary")}
                   </AnchorLink>
                 </CmsEditable>
