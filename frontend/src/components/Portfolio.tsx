@@ -51,13 +51,6 @@ export default function Portfolio() {
                   <span className="absolute right-3 top-3 rounded-full bg-white/92 px-3 py-1 text-[11.5px] font-bold text-ink-700 backdrop-blur">
                     {projectTag}
                   </span>
-
-                  {p.site && (
-                    <a href={p.site} target="_blank" rel="noreferrer" className="absolute right-3 bottom-3 flex items-center gap-1 rounded-lg bg-orange-500 px-3 py-1.5 text-[12px] font-bold text-white hover:bg-orange-600 transition-colors z-50">
-                      <ExternalLink className="h-3 w-3" />
-                      {t("portfolio.visitSite")}
-                    </a>
-                  )}
                 </div>
 
                 <div className="flex flex-1 flex-col p-5">
@@ -71,13 +64,26 @@ export default function Portfolio() {
                     <span className="text-[12px] font-semibold uppercase tracking-wider text-ink-400">
                       {projectTag}
                     </span>
-                    <Link
-                      to="/portfolio"
-                      className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-brand-600 hover:text-brand-500"
-                    >
-                      {t("portfolio.viewMore")}
-                      <ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-1.5" />
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to="/portfolio"
+                        className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-brand-600 hover:text-brand-500"
+                      >
+                        {t("portfolio.viewMore")}
+                        <ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-1.5" />
+                      </Link>
+                      {p.site && (
+                        <a
+                          href={p.site}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg bg-orange-500 px-3 py-1.5 text-[12px] font-bold text-white hover:bg-orange-600 transition-colors"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          {t("portfolio.visitSite")}
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
               </Spotlight>
