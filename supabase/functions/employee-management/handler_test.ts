@@ -13,3 +13,64 @@ Deno.test("employee administration rejects unsupported HTTP methods", async () =
   const response = await handleEmployeeRequest(new Request("http://localhost/employee-management"));
   assertEquals(response.status, 405);
 });
+
+Deno.test("employee invitations require a create grant and derive identities from Auth", async () => {
+  const env = {
+    SUPABASE_URL: "http://localhost:54321",
+    SUPABASE_PUBLISHABLE_KEYS: "fixture-public",
+    SUPABASE_SECRET_KEYS: "fixture-service",
+    AWEXEN_EMPLOYEE_PASSWORD_REDIRECT: "http://localhost:5173/reset",
+  };
+  const previous = Object.keys(env).map((name) => [name, Deno.env.get(name)] as const);
+  for (const [name, value] of Object.entries(env)) Deno.env.set(name, value);
+  const fetchOriginal = globalThis.fetch;
+  const calls: string[] = [];
+  let canCreate = false;
+
+  globalThis.fetch = (input, init) => {
+    const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
+    calls.push(path);
+    if (path.endsWith("/has_awexen_role")) return Promise.resolve(Response.json(true));
+    if (path.endsWith("/awexen_has_permission")) return Promise.resolve(Response.json(canCreate));
+    if (path === "/auth/v1/user") return Promise.resolve(Response.json({ id: "verified-inviter" }));
+    if (path === "/auth/v1/invite") return Promise.resolve(Response.json({ id: "auth-created-user" }));
+    if (path.endsWith("/awexen_register_invited_employee")) {
+      assertEquals(new Headers(init?.headers).get("apikey"), "fixture-service");
+      assertEquals(JSON.parse(String(init?.body)), {
+        inviter_id: "verified-inviter",
+        invited_user_id: "auth-created-user",
+        employee_name: "Employee",
+      });
+      return Promise.resolve(Response.json(null));
+    }
+    throw new Error(`Unexpected request: ${path}`);
+  };
+
+  const request = () => new Request("http://localhost/employee-management", {
+    method: "POST",
+    headers: { authorization: "Bearer fixture-token" },
+    body: JSON.stringify({
+      action: "invite",
+      email: "employee@example.invalid",
+      name: "Employee",
+      employeeId: "ignored-user",
+      inviterId: "ignored-inviter",
+    }),
+  });
+
+  try {
+    const denied = await handleEmployeeRequest(request());
+    assertEquals(denied.status, 403);
+    assertEquals(calls, ["/rest/v1/rpc/has_awexen_role", "/rest/v1/rpc/awexen_has_permission"]);
+    canCreate = true;
+    const permitted = await handleEmployeeRequest(request());
+    assertEquals(permitted.status, 201);
+    assertEquals(calls.slice(-3), ["/auth/v1/user", "/auth/v1/invite", "/rest/v1/rpc/awexen_register_invited_employee"]);
+  } finally {
+    globalThis.fetch = fetchOriginal;
+    for (const [name, value] of previous) {
+      if (value === undefined) Deno.env.delete(name);
+      else Deno.env.set(name, value);
+    }
+  }
+});

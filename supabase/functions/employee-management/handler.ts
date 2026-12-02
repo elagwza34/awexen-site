@@ -9,8 +9,8 @@ export async function handleEmployeeRequest(request: Request): Promise<Response>
 
   const authorization = request.headers.get("authorization") ?? "";
   if (!/^Bearer \S+$/i.test(authorization)) return jsonResponse(request, { error: "Sign in required" }, 401);
-  if (!(await hasStaffRole(authorization, ["owner"]))) {
-    return jsonResponse(request, { error: "Owner access required" }, 403);
+  if (!(await hasStaffRole(authorization, ["owner", "admin"]))) {
+    return jsonResponse(request, { error: "Employee administration access required" }, 403);
   }
 
   const url = Deno.env.get("SUPABASE_URL")?.trim();
@@ -34,16 +34,19 @@ export async function handleEmployeeRequest(request: Request): Promise<Response>
     if (!name || name.length > 180 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return jsonResponse(request, { error: "Invalid employee name or email" }, 400);
     }
+    const inviter = await actor.auth.getUser(authorization.slice(7));
+    if (inviter.error || !inviter.data.user) {
+      return jsonResponse(request, { error: "Sign in required" }, 401);
+    }
     const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
     const invite = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: name }, redirectTo: redirect });
     if (invite.error || !invite.data.user) {
       return jsonResponse(request, { error: "Invitation could not be sent" }, 409);
     }
-    const record = await actor.rpc("awexen_rbac_save_employee", {
-      target_employee_id: invite.data.user.id,
+    const record = await admin.rpc("awexen_register_invited_employee", {
+      inviter_id: inviter.data.user.id,
+      invited_user_id: invite.data.user.id,
       employee_name: name,
-      custom_role_id: null,
-      permission_overrides: {},
     });
     if (record.error) {
       return jsonResponse(request, { error: "Invitation sent. The employee record needs manual completion." }, 409);
@@ -52,6 +55,9 @@ export async function handleEmployeeRequest(request: Request): Promise<Response>
   }
 
   if (payload?.action === "reset") {
+    if (!(await hasStaffRole(authorization, ["owner"]))) {
+      return jsonResponse(request, { error: "Owner access required" }, 403);
+    }
     if (!(await hasStaffPermission(authorization, "users", "reset_password"))) {
       return jsonResponse(request, { error: "Employee password reset permission required" }, 403);
     }

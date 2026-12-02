@@ -86,7 +86,7 @@ inquiries,view_sensitive,implemented,"Dashboard and trusted inbox enforcement ve
 pricing,view,implemented,Staff dashboard RPC and public terms compatibility verified by pricing-read-permissions.sql.
 pricing,edit,implemented,"Dashboard form, guarded update RPC, direct browser table writes revoked"
 users,view,unimplemented,Registry and editor only. Existing application authorization remains.
-users,create,partial,Owner session and action checked in UI and Edge. Positive grant and restricted actor checked in employee fixture. Managed Auth and SMTP still pending.
+users,create,partial,"Active owner or admin with explicit create grant. Shared invitation form, Edge Auth identity binding, server-only registration and no automatic elevation. PostgreSQL and Deno fixtures pass. Hosted profile bootstrap and SMTP pending."
 users,edit,unimplemented,Registry and editor only. Existing application authorization remains.
 users,manage,unimplemented,Registry and editor only. Existing application authorization remains.
 users,view_sensitive,unimplemented,Registry and editor only. Existing application authorization remains.

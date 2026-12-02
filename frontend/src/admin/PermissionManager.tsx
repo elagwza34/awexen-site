@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useLanguage } from "../context/LanguageContext";
+import EmployeeInviteForm from "./EmployeeInviteForm";
 import { supabase } from "../lib/supabase";
 
 type Role = { id: string; name: string; permissions: string[] };
@@ -49,8 +50,6 @@ export default function PermissionManager({ permissions }: { permissions: Readon
   const [success, setSuccess] = useState("");
   const [search, setSearch] = useState("");
   const [employeeSearch, setEmployeeSearch] = useState("");
-  const [inviteName, setInviteName] = useState("");
-  const [inviteEmail, setInviteEmail] = useState("");
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -133,21 +132,7 @@ export default function PermissionManager({ permissions }: { permissions: Readon
       {error && <p role="alert" className="text-red-300">{error}</p>}
       {success && <p role="status" className="text-emerald-300">{success}</p>}
       <p className="text-sm text-white/60">{pick("تُطبّق الصلاحيات التفصيلية حاليًا على إجراءات محددة في المراقبة والحاسبة والتسعير.", "Granular enforcement currently applies to selected Monitoring, Calculator, and Pricing actions.")}</p>
-      {permissions.has("users.create") && <form className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(event) => {
-        event.preventDefault();
-        void perform(async () => {
-          const result = await supabase?.functions.invoke("employee-management", {
-            body: { action: "invite", name: inviteName, email: inviteEmail },
-          });
-          if (!result || result.error) throw new Error(pick("تعذّر إرسال الدعوة أو تسجيل الموظف.", "Could not send the invitation or record the employee."));
-          setInviteName("");
-          setInviteEmail("");
-        }, pick("تم إرسال الدعوة.", "Invitation sent."));
-      }}>
-        <input required maxLength={180} aria-label={pick("اسم الموظف", "Employee name")} placeholder={pick("اسم الموظف", "Employee name")} className={inputClass} value={inviteName} onChange={(event) => setInviteName(event.target.value)} />
-        <input required type="email" aria-label={pick("بريد الموظف", "Employee email")} placeholder={pick("بريد الموظف", "Employee email")} className={inputClass} value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} />
-        <button disabled={busy} className="admin-button-primary">{pick("إرسال دعوة", "Invite employee")}</button>
-      </form>}
+      {permissions.has("users.create") && <EmployeeInviteForm onInvited={load} />}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-2">

@@ -42,6 +42,7 @@ import CrmWorkspace from "../admin/crm/CrmWorkspace";
 import OverviewPanel from "../admin/OverviewPanel";
 import { PricingSettingsPanel, SiteSettingsPanel, UsersPanel } from "../admin/SettingsPanels";
 import PermissionManager from "../admin/PermissionManager";
+import EmployeeInviteForm from "../admin/EmployeeInviteForm";
 import { canViewGranularSection, resolveAdminSection } from "../admin/sectionAccess";
 import { resources } from "../admin/resourceDefinitions";
 import type { AdminRole, SectionKey } from "../admin/types";
@@ -370,6 +371,7 @@ export default function AdminDashboard({ userId }: { userId: string }) {
           {active === "pricing" && <PricingSettingsPanel canEdit={permissions.has("pricing.edit")} />}
           {active === "users" && <UsersPanel />}
           {active === "users" && role === "owner" && <PermissionManager permissions={permissions} />}
+          {active === "users" && role === "admin" && permissions.has("users.create") && <EmployeeInviteForm />}
           {active === "settings" && <SiteSettingsPanel canEdit={permissions.has("settings.edit")}
             canViewSensitive={permissions.has("settings.view_sensitive")} canManage={permissions.has("settings.manage")} />}
         </main>
