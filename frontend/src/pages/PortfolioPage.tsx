@@ -52,16 +52,6 @@ export default function PortfolioPage() {
                 >
                   {tag === "__all__" && <LayoutGrid className="h-3.5 w-3.5" />}
                   {tag === "__all__" ? t("portfolio.filterAll") : pick(tag, projects.find((project) => project.tag === tag)?.tagEn ?? "")}
-                  <span
-                    className={cn(
-                      "hidden rounded-full px-1.5 text-[10.5px] font-black sm:inline-block",
-                      filter === tag ? "bg-brand-500/10 text-brand-600" : "bg-ink-100 text-ink-500",
-                    )}
-                  >
-                    {tag === "__all__"
-                      ? projects.length
-                      : projects.filter((p) => p.tag === tag).length}
-                  </span>
                 </button>
               ))}
             </div>
