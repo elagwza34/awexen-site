@@ -27,27 +27,6 @@ export default function Portfolio() {
             <Reveal key={p.id ?? p.slug ?? p.title} delay={(i % 3) * 90}>
               <Spotlight className="group flex h-full flex-col overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-[var(--shadow-soft)] transition-all duration-400 hover:-translate-y-2 hover:border-brand-500/40 hover:shadow-[var(--shadow-lift)]">
                 <div className="relative aspect-16/10 overflow-hidden bg-ink-100">
-<<<<<<< HEAD
-                  {p.site ? (
-                    <a href={p.site} target="_blank" rel="noreferrer" className="block h-full relative z-10">
-                      <SmartImage
-                        src={p.image}
-                        alt={`${t("portfolio.screenshotOf")} ${projectTitle}`}
-                        label={projectTitle}
-                        fallbackClass={p.accent}
-                        className="h-full w-full object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.08]"
-                      />
-                    </a>
-                  ) : (
-                    <SmartImage
-                      src={p.image}
-                      alt={`${t("portfolio.screenshotOf")} ${projectTitle}`}
-                      label={projectTitle}
-                      fallbackClass={p.accent}
-                      className="h-full w-full object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.08]"
-                    />
-                  )}
-=======
                   <SmartImage
                     src={p.image}
                     alt={`${t("portfolio.screenshotOf")} ${projectTitle}`}
@@ -55,7 +34,6 @@ export default function Portfolio() {
                     fallbackClass={p.accent}
                     className="h-full w-full object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.08]"
                   />
->>>>>>> parent of fb6fa16 (feat: portfolio image links to view site; remove view more from home cards)
                   <div className="absolute inset-0 bg-gradient-to-t from-ink-950/90 via-ink-950/15 to-transparent opacity-0 transition-opacity duration-400 group-hover:opacity-100" />
 
                   <span className="absolute right-3 top-3 rounded-full bg-white/92 px-3 py-1 text-[11.5px] font-bold text-ink-700 backdrop-blur">
