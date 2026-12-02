@@ -8,11 +8,11 @@ messages,view,partial,Dashboard requires view and sensitive grants; Data API and
 messages,edit,unimplemented,"Current Messages InboxManager receives no status options, and there is no migrated edit operation."
 messages,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
 messages,view_sensitive,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
-support,view,unimplemented,Registry and editor only. Existing application authorization remains.
-support,create,unimplemented,Registry and editor only. Existing application authorization remains.
-support,edit,unimplemented,Registry and editor only. Existing application authorization remains.
-support,manage,unimplemented,Registry and editor only. Existing application authorization remains.
-support,view_sensitive,unimplemented,Registry and editor only. Existing application authorization remains.
+support,view,implemented,"Dashboard and scoped agent RPCs; independent listing, reply and status fixtures."
+support,create,implemented,"Dashboard and scoped agent RPCs; independent listing, reply and status fixtures."
+support,edit,implemented,"Dashboard and scoped agent RPCs; independent listing, reply and status fixtures."
+support,manage,partial,Scoped settings/subscription RPCs and service-only recipient filtering; actual delivery still needs isolated staging.
+support,view_sensitive,implemented,"Dashboard and scoped agent RPCs; independent listing, reply and status fixtures."
 quotes,view,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
 quotes,edit,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
 quotes,delete,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
@@ -101,7 +101,7 @@ users,suspend,unimplemented,Registry and editor only. Existing application autho
 users,reset_password,unimplemented,Registry and editor only. Existing application authorization remains.
 users,revoke_sessions,unimplemented,Registry and editor only. Existing application authorization remains.
 users,view_audit,unimplemented,Registry and editor only. Existing application authorization remains.
-settings,view,unimplemented,Registry and editor only. Existing application authorization remains.
-settings,edit,unimplemented,Registry and editor only. Existing application authorization remains.
-settings,manage,unimplemented,Registry and editor only. Existing application authorization remains.
-settings,view_sensitive,unimplemented,Registry and editor only. Existing application authorization remains.
+settings,view,implemented,"Administrative read/write RPCs; tracking controls, direct write removal and public projection verified locally."
+settings,edit,implemented,"Administrative read/write RPCs; tracking controls, direct write removal and public projection verified locally."
+settings,manage,implemented,"Administrative read/write RPCs; tracking controls, direct write removal and public projection verified locally."
+settings,view_sensitive,implemented,"Administrative read/write RPCs; tracking controls, direct write removal and public projection verified locally."

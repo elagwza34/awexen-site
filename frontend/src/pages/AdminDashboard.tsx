@@ -161,7 +161,7 @@ export default function AdminDashboard({ userId }: { userId: string }) {
   const supportUnreadQuery = useQuery({
     queryKey: ["admin-support-unread"],
     queryFn: fetchSupportUnreadCount,
-    enabled: sessionReady && Boolean(supabase) && ["owner", "admin", "support"].includes(role),
+    enabled: sessionReady && Boolean(supabase) && canViewGranularSection("support", permissions) === true,
     staleTime: 10_000,
     refetchInterval: 20_000,
     refetchOnWindowFocus: true,
@@ -329,7 +329,7 @@ export default function AdminDashboard({ userId }: { userId: string }) {
           {active === "trusted_logos" && <ResourceManager definition={resources.trusted_logos} draftOwnerId={userId} />}
           {active === "knowledge" && <KnowledgeManager userId={userId} />}
           {active === "ai" && <AiChatPanel canEdit={permissions.has("ai.edit")} canTest={permissions.has("ai.manage")} />}
-          {active === "support" && <SupportInbox />}
+          {active === "support" && <SupportInbox canReply={permissions.has("support.create")} canEdit={permissions.has("support.edit")} canManage={permissions.has("support.manage")} />}
 
           {active === "messages" && (
             <InboxManager table="contact_messages" title="رسائل التواصل" description="طلبات الخدمات وعروض الأسعار الواردة من صفحة التواصل." titleKey="name" previewKeys={["service", "budget"]} canDelete={permissions.has("messages.delete")} fields={[
@@ -375,7 +375,8 @@ export default function AdminDashboard({ userId }: { userId: string }) {
           {active === "pricing" && <PricingSettingsPanel canEdit={permissions.has("pricing.edit")} />}
           {active === "users" && <UsersPanel />}
           {active === "users" && role === "owner" && <PermissionManager />}
-          {active === "settings" && <SiteSettingsPanel />}
+          {active === "settings" && <SiteSettingsPanel canEdit={permissions.has("settings.edit")}
+            canViewSensitive={permissions.has("settings.view_sensitive")} canManage={permissions.has("settings.manage")} />}
         </main>
       </div>
     </section>

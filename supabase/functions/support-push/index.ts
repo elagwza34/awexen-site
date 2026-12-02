@@ -89,7 +89,7 @@ Deno.serve(async (request) => {
   const subscriptions = await restGet<PushRow[]>(
     url,
     key,
-    "support_push_subscriptions?select=id,endpoint,p256dh,auth&limit=500",
+    "rpc/awexen_support_push_recipients",
   );
   if (!Array.isArray(subscriptions) || subscriptions.length === 0) {
     return json({ ok: true, sent: 0 });

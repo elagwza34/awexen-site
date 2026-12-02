@@ -186,7 +186,9 @@ const ConversationButton = memo(function ConversationButton({
   );
 });
 
-export default function SupportInbox() {
+export default function SupportInbox({ canReply, canEdit, canManage }: {
+  canReply: boolean; canEdit: boolean; canManage: boolean;
+}) {
   const [searchParams] = useSearchParams();
   const [conversations, setConversations] = useState<SupportConversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get("conversation"));
@@ -211,7 +213,7 @@ export default function SupportInbox() {
   useVisualViewportPin(panelRef, endRef, mobileOpen);
 
   useEffect(() => {
-    if (!supportPushSupported()) {
+    if (!canManage || !supportPushSupported()) {
       setPushState("unsupported");
       return;
     }
@@ -227,7 +229,7 @@ export default function SupportInbox() {
         // مشكلة في قراءة حالة الإشعارات مش بتعطّل صندوق الدعم.
       }
     })();
-  }, []);
+  }, [canManage]);
 
   const loadList = useCallback(async () => {
     try {
@@ -331,7 +333,7 @@ export default function SupportInbox() {
   const submitReply = async (event: React.FormEvent) => {
     event.preventDefault();
     const body = reply.trim();
-    if (!body || !selectedId || sending) return;
+    if (!canReply || !body || !selectedId || sending) return;
 
     setSending(true);
     setError(null);
@@ -348,7 +350,7 @@ export default function SupportInbox() {
   };
 
   const toggleStatus = async () => {
-    if (!selected || statusBusy) return;
+    if (!canEdit || !selected || statusBusy) return;
     setStatusBusy(true);
     setError(null);
     try {
@@ -362,7 +364,7 @@ export default function SupportInbox() {
   };
 
   const togglePush = async () => {
-    if (pushBusy) return;
+    if (!canManage || pushBusy) return;
     setPushBusy(true);
     setPushError(null);
     try {
@@ -388,7 +390,7 @@ export default function SupportInbox() {
   };
 
   const noteTyping = () => {
-    if (!selectedId || Date.now() - typingPingRef.current < 3000) return;
+    if (!canReply || !selectedId || Date.now() - typingPingRef.current < 3000) return;
     typingPingRef.current = Date.now();
     void sendSupportAgentTyping(selectedId).catch(() => {});
   };
@@ -418,10 +420,10 @@ export default function SupportInbox() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {pushState === "unsupported" && (
+          {canManage && pushState === "unsupported" && (
             <span className="text-[10.5px] text-white/35">إشعارات الموبايل غير مدعومة في المتصفح ده</span>
           )}
-          {pushState !== "unsupported" && (
+          {canManage && pushState !== "unsupported" && (
             <button
               type="button"
               onClick={() => void togglePush()}
@@ -548,7 +550,7 @@ export default function SupportInbox() {
                 <button
                   type="button"
                   onClick={() => void toggleStatus()}
-                  disabled={statusBusy}
+                  disabled={statusBusy || !canEdit}
                   className={cn(
                     "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[10.5px] font-bold transition disabled:opacity-50",
                     selected.status === "open"
@@ -610,7 +612,7 @@ export default function SupportInbox() {
                   />
                   <button
                     type="submit"
-                    disabled={sending || selected.status !== "open" || !reply.trim()}
+                    disabled={!canReply || sending || selected.status !== "open" || !reply.trim()}
                     aria-label="إرسال الرد"
                     className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-500 text-white transition hover:bg-brand-400 disabled:cursor-not-allowed disabled:opacity-40"
                   >

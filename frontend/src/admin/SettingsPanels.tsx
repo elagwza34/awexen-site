@@ -4,8 +4,7 @@ import { defaultAdminSettings, readStoredSettings, writeStoredSettings, type Adm
 import { supabase } from "../lib/supabase";
 import type { AdminRole } from "./types";
 
-const SITE_SETTINGS_COLUMNS =
-  "name,brand_ar,tagline,description,address,email,phones,hours,whatsapp,instagram,facebook,tiktok,primary_color,seo_title,seo_description,canonical_url,analytics_id,meta_pixel_id,google_tag_id,custom_head";
+const managedSettings = new Set<keyof AdminSettings>(["analyticsId", "metaPixelId", "googleTagId", "customHead"]);
 
 const inputClass = "mt-1.5 w-full rounded-lg border border-white/10 bg-ink-950/70 px-3 py-2.5 text-[12px] text-white outline-none focus:border-brand-500";
 
@@ -32,7 +31,9 @@ const dbToForm = (row: Record<string, unknown>): AdminSettings => ({
   customHead: String(row.custom_head ?? defaultAdminSettings.customHead),
 });
 
-export function SiteSettingsPanel() {
+export function SiteSettingsPanel({ canEdit, canViewSensitive, canManage }: {
+  canEdit: boolean; canViewSensitive: boolean; canManage: boolean;
+}) {
   const [form, setForm] = useState<AdminSettings>({ ...defaultAdminSettings, ...readStoredSettings() });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -41,7 +42,8 @@ export function SiteSettingsPanel() {
   const load = useCallback(async () => {
     setLoading(true);
     if (supabase) {
-      const { data } = await supabase.from("site_settings").select(SITE_SETTINGS_COLUMNS).eq("id", 1).maybeSingle();
+      const { data, error } = await supabase.rpc("awexen_read_site_settings");
+      if (error) setMessage(error.message);
       if (data) setForm(dbToForm(data));
     }
     setLoading(false);
@@ -53,10 +55,10 @@ export function SiteSettingsPanel() {
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!supabase || !canEdit) return;
     setSaving(true);
     setMessage(null);
     const payload = {
-      id: 1,
       name: form.name,
       brand_ar: form.brandAr,
       tagline: form.tagline,
@@ -73,21 +75,29 @@ export function SiteSettingsPanel() {
       seo_title: form.seoTitle,
       seo_description: form.seoDescription,
       canonical_url: form.canonicalUrl,
-      analytics_id: form.analyticsId,
-      meta_pixel_id: form.metaPixelId,
-  google_tag_id: form.googleTagId,
-  custom_head: form.customHead,
-};
+      ...(canViewSensitive && canManage ? {
+        analytics_id: form.analyticsId,
+        meta_pixel_id: form.metaPixelId,
+        google_tag_id: form.googleTagId,
+      } : {}),
+    };
 
     if (supabase) {
-      const { error } = await supabase.from("site_settings").upsert(payload, { onConflict: "id" });
+      const { error } = await supabase.rpc("awexen_save_site_settings", { patch: payload });
       if (error) {
         setMessage(error.message);
         setSaving(false);
         return;
       }
     }
-    writeStoredSettings(form);
+    const stored = readStoredSettings();
+    writeStoredSettings(canViewSensitive && canManage ? form : {
+      ...form,
+      analyticsId: stored.analyticsId ?? defaultAdminSettings.analyticsId,
+      metaPixelId: stored.metaPixelId ?? defaultAdminSettings.metaPixelId,
+      googleTagId: stored.googleTagId ?? defaultAdminSettings.googleTagId,
+      customHead: stored.customHead ?? defaultAdminSettings.customHead,
+    });
     window.dispatchEvent(new Event("awexen-settings-updated"));
     setMessage("تم حفظ إعدادات الموقع.");
     setSaving(false);
@@ -111,16 +121,16 @@ export function SiteSettingsPanel() {
         {loading && <Loader2 className="h-4 w-4 animate-spin text-white/40" />}
       </div>
       <div className="grid gap-3 md:grid-cols-2">
-        {fields.map((field) => (
+        {fields.filter((field) => canViewSensitive || !managedSettings.has(field.key)).map((field) => (
           <label key={field.key} className={`text-[11px] font-bold text-white/65 ${field.wide ? "md:col-span-2" : ""}`}>
             {field.label}
-            {field.type === "textarea" ? <textarea rows={4} value={form[field.key]} onChange={set(field.key)} className={`${inputClass} resize-y leading-6`} /> : <input value={form[field.key]} onChange={set(field.key)} className={inputClass} dir={field.key === "canonicalUrl" ? "ltr" : undefined} />}
+            {field.type === "textarea" ? <textarea disabled={!canEdit} rows={4} value={form[field.key]} onChange={set(field.key)} className={`${inputClass} resize-y leading-6`} /> : <input disabled={!canEdit || (managedSettings.has(field.key) && !canManage)} value={form[field.key]} onChange={set(field.key)} className={inputClass} dir={field.key === "canonicalUrl" ? "ltr" : undefined} />}
           </label>
         ))}
       </div>
       <div className="flex items-center justify-between border-t border-white/8 pt-4">
         <p className={`text-[11px] ${message?.startsWith("تم") ? "text-emerald-300" : "text-red-300"}`}>{message}</p>
-        <button disabled={saving} className="admin-button-primary">{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}حفظ الإعدادات</button>
+        <button disabled={saving || loading || !canEdit} className="admin-button-primary">{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}حفظ الإعدادات</button>
       </div>
     </form>
   );
