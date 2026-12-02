@@ -1,0 +1,285 @@
+.hero-ecosystem {
+  max-inline-size: 68rem;
+  margin-inline: auto;
+  padding: .75rem .35rem;
+  isolation: isolate;
+}
+
+.ecosystem-stage {
+  --ecosystem-accent: var(--color-brand-400, #ff8736);
+  --ecosystem-line: color-mix(in srgb, var(--ecosystem-accent) 54%, transparent);
+  --ecosystem-gap: clamp(.9rem, 4.5vw, 4.25rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.55fr) minmax(0, 1fr);
+  grid-template-areas: "web device erp" "commerce device software" "mobile device business";
+  align-items: center;
+  column-gap: var(--ecosystem-gap);
+  row-gap: .9rem;
+  position: relative;
+  transform: translate3d(var(--ecosystem-x, 0), var(--ecosystem-y, 0), 0);
+  transition: transform .32s ease-out;
+}
+
+.ecosystem-stage::before {
+  content: "";
+  position: absolute;
+  inset: -14% 4%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse, rgb(255 109 27 / .16), transparent 68%);
+}
+
+.ecosystem-node { position: relative; min-inline-size: 0; }
+.ecosystem-node--web { grid-area: web; }
+.ecosystem-node--commerce { grid-area: commerce; }
+.ecosystem-node--mobile { grid-area: mobile; }
+.ecosystem-node--erp { grid-area: erp; }
+.ecosystem-node--software { grid-area: software; }
+.ecosystem-node--business { grid-area: business; }
+
+.ecosystem-node::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 100%;
+  inline-size: var(--ecosystem-gap);
+  block-size: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--ecosystem-line), var(--ecosystem-accent), var(--ecosystem-line));
+  box-shadow: 0 0 .65rem var(--ecosystem-line);
+  opacity: .56;
+  animation: ecosystem-signal 4.25s ease-out both;
+}
+
+.ecosystem-node:nth-child(n + 5)::before {
+  inset-inline-start: auto;
+  inset-inline-end: 100%;
+}
+
+.ecosystem-node:has(.ecosystem-card[aria-pressed="true"])::before {
+  opacity: 1;
+  background-color: var(--ecosystem-accent);
+}
+
+.ecosystem-card {
+  position: relative;
+  display: grid;
+  inline-size: 100%;
+  min-inline-size: 0;
+  align-content: space-between;
+  gap: .65rem;
+  min-block-size: 6.75rem;
+  padding: .7rem;
+  overflow: hidden;
+  color: white;
+  text-align: start;
+  cursor: pointer;
+  border: 1px solid rgb(255 255 255 / .15);
+  border-radius: .95rem;
+  background: linear-gradient(150deg, rgb(42 33 33 / .78), rgb(19 19 25 / .9) 62%);
+  box-shadow: 0 12px 28px rgb(0 0 0 / .32), inset 0 1px rgb(255 255 255 / .06);
+  transition: border-color .2s, background-color .2s;
+  animation: ecosystem-float 4s ease-out both;
+}
+
+.ecosystem-node:nth-child(odd) .ecosystem-card { animation-delay: .28s; }
+.hero-ecosystem-reveal:not(.is-visible) .ecosystem-card,
+.hero-ecosystem-reveal:not(.is-visible) .ecosystem-node::before { animation-play-state: paused; }
+
+.ecosystem-card:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: var(--ecosystem-line);
+  background: linear-gradient(145deg, rgb(69 41 29 / .98), rgb(25 22 28 / .97) 72%);
+}
+
+.ecosystem-card:focus-visible { outline: 2px solid var(--ecosystem-accent); outline-offset: 3px; }
+.ecosystem-card-title > span:last-child { overflow-wrap: anywhere; }
+.ecosystem-card-title { display: flex; align-items: center; gap: .55rem; font-size: .76rem; line-height: 1.35; font-weight: 800; }
+
+.ecosystem-card-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.85rem;
+  block-size: 1.85rem;
+  border-radius: .5rem;
+  color: var(--ecosystem-accent);
+  background: rgb(255 124 46 / .13);
+}
+
+.ecosystem-mini {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .23rem;
+  block-size: 2.3rem;
+  padding: .3rem;
+  border: 1px solid rgb(255 255 255 / .09);
+  border-radius: .45rem;
+  background: rgb(8 9 13 / .64);
+}
+
+.ecosystem-mini > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .2rem;
+  padding: .2rem;
+  border-radius: .2rem;
+  background: rgb(255 255 255 / .075);
+}
+
+.ecosystem-mini i {
+  display: block;
+  inline-size: 70%;
+  block-size: 2px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / .21);
+}
+
+.ecosystem-mini i:first-child { background: var(--ecosystem-line); }
+.ecosystem-mini i:last-child { inline-size: 44%; }
+.ecosystem-mini--web { grid-template-columns: 1.55fr 1fr 1fr; }
+.ecosystem-mini--web > span:first-child { background: linear-gradient(140deg, #98501e, #402721); }
+.ecosystem-mini--commerce i:first-child { block-size: .56rem; inline-size: 100%; }
+.ecosystem-mini--mobile > span { inline-size: 72%; justify-self: center; border: 1px solid rgb(255 255 255 / .18); }
+.ecosystem-mini--erp, .ecosystem-mini--software { grid-template-columns: 1fr; gap: .14rem; }
+.ecosystem-mini--erp > span, .ecosystem-mini--software > span { flex-direction: row; padding: .12rem .25rem; justify-content: space-between; }
+.ecosystem-mini--erp i, .ecosystem-mini--software i { inline-size: 24%; }
+.ecosystem-mini--software > span { inline-size: 70%; background: transparent; }
+.ecosystem-mini--software > span:nth-child(2) { margin-inline-start: 16%; }
+.ecosystem-mini--business > span:nth-child(2) { opacity: .8; }
+
+.ecosystem-device {
+  grid-area: device;
+  position: relative;
+  min-inline-size: 0;
+  z-index: 1;
+  padding: .48rem;
+  border: 1px solid rgb(255 255 255 / .22);
+  border-radius: 1.25rem;
+  background: linear-gradient(145deg, #57505a, #14151b 36%, #2b242a);
+  box-shadow: 0 25px 55px rgb(0 0 0 / .45), 0 0 24px rgb(255 112 35 / .13);
+}
+
+.ecosystem-screen { overflow: hidden; border-radius: .8rem; background: #111116; border: 1px solid rgb(0 0 0 / .6); }
+.ecosystem-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .35rem;
+  min-block-size: 2.25rem;
+  padding: .35rem .7rem;
+  border-bottom: 1px solid rgb(255 255 255 / .09);
+  background: #221e24;
+  font-size: .68rem;
+  font-weight: 750;
+  color: #eae4e5;
+}
+
+.ecosystem-toolbar > span:first-child { display: flex; align-items: center; gap: .3rem; letter-spacing: .06em; }
+.ecosystem-toolbar svg, .ecosystem-workspace-heading svg { color: var(--ecosystem-accent); flex: none; }
+.ecosystem-preview-label { color: #c0b5bc; text-align: center; }
+.ecosystem-window-controls { display: flex; gap: .22rem; direction: ltr; }
+.ecosystem-window-controls i { inline-size: .28rem; block-size: .28rem; border-radius: 50%; background: #82737c; }
+.ecosystem-window-controls i:first-child { background: var(--ecosystem-accent); }
+.ecosystem-window { display: grid; grid-template-columns: 2.65rem minmax(0, 1fr); }
+
+.ecosystem-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 1rem .35rem;
+  border-inline-end: 1px solid rgb(255 255 255 / .08);
+  background: #18171d;
+  color: #9c8e98;
+}
+
+.ecosystem-rail svg:first-child { color: var(--ecosystem-accent); }
+.ecosystem-workspace { display: grid; align-content: start; gap: .62rem; padding: .78rem; min-inline-size: 0; }
+.ecosystem-workspace-heading { display: flex; align-items: center; justify-content: space-between; gap: .3rem; color: #fff; }
+.ecosystem-workspace-heading p { font-size: clamp(.84rem, 1.55vw, 1.12rem); font-weight: 850; }
+.ecosystem-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.ecosystem-metrics > div, .ecosystem-activity {
+  border: 1px solid rgb(255 255 255 / .09);
+  border-radius: .55rem;
+  padding: .44rem .55rem;
+  background: #211d23;
+  color: #d7cbd2;
+  font-size: .68rem;
+  min-inline-size: 0;
+}
+.ecosystem-metrics strong { display: block; text-align: start; color: #fff; font-size: 1rem; line-height: 1.3; }
+.ecosystem-metrics > div { min-block-size: 2.9rem; }
+.ecosystem-chart {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  gap: .25rem;
+  block-size: 3.25rem;
+  margin-block-start: .28rem;
+  background: repeating-linear-gradient(to top, rgb(255 255 255 / .075) 0 1px, transparent 1px 25%);
+}
+.ecosystem-chart i { border-radius: .18rem .18rem 0 0; background: linear-gradient(to top, #8d371c, var(--ecosystem-accent)); transition: height .3s ease; }
+.ecosystem-records { display: grid; gap: .25rem; font-size: .65rem; color: #ddd4db; }
+.ecosystem-records > div { display: flex; justify-content: space-between; gap: .35rem; background: #191820; padding: .25rem .45rem; border-radius: .3rem; }
+.ecosystem-records > div > span:last-child { text-align: end; color: #ffc298; }
+
+.ecosystem-device-base {
+  position: absolute;
+  inset-inline: -4%;
+  inset-block-start: calc(100% - 1px);
+  block-size: .52rem;
+  border-radius: 0 0 50% 50%;
+  background: linear-gradient(#6b6068, #2a252c);
+  box-shadow: 0 .45rem 1.1rem #08070a;
+}
+
+@keyframes ecosystem-float {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-4px); }
+}
+
+@keyframes ecosystem-signal {
+  0%, 100% { filter: brightness(1); }
+  45% { filter: brightness(1.8); }
+}
+
+@media (min-width: 721px) {
+  .ecosystem-card { backdrop-filter: blur(7px); }
+}
+
+@media (min-width: 721px) and (max-width: 950px) {
+  .ecosystem-stage { --ecosystem-gap: 1.4rem; }
+  .ecosystem-card { padding: .58rem; min-block-size: 6.35rem; }
+  .ecosystem-card-title { gap: .35rem; }
+}
+
+@media (max-width: 720px) {
+  .hero-ecosystem { max-inline-size: 32rem; }
+  .ecosystem-stage {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "device device" "web commerce" "mobile erp" "software business";
+    gap: .63rem;
+  }
+  .ecosystem-device { margin-block-end: .75rem; }
+  .ecosystem-device-base { inset-inline: -1.5%; }
+  .ecosystem-card { min-block-size: 5.65rem; padding: .55rem; gap: .38rem; }
+  .ecosystem-mini { block-size: 1.85rem; }
+  .ecosystem-node::before { display: none; }
+  [dir="rtl"] .ecosystem-metrics > div { min-block-size: 4.5rem; }
+}
+
+@media (max-width: 365px) {
+  .ecosystem-window { grid-template-columns: 1.9rem minmax(0, 1fr); }
+  .ecosystem-workspace { padding: .55rem; }
+  .ecosystem-metrics > div { min-block-size: 4.5rem; }
+  .ecosystem-card-title { font-size: .69rem; gap: .35rem; }
+  .ecosystem-card-icon { inline-size: 1.55rem; block-size: 1.55rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-ecosystem-reveal.reveal[data-dir="scale"] { transform: none; }
+  .ecosystem-stage { transform: none; }
+  .ecosystem-stage, .ecosystem-card, .ecosystem-chart i { transition: none; }
+  .ecosystem-card, .ecosystem-node::before { animation: none; }
+}

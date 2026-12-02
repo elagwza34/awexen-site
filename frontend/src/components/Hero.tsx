@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Calculator, PlayCircle, TrendingUp, Zap } from "lucide-react";
+import { ArrowLeft, Calculator, PlayCircle } from "lucide-react";
 import { useSection, useSectionButtons } from "../context/CmsContext";
 import { useContent } from "../context/ContentContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -7,137 +7,7 @@ import { AnchorLink, CountUp, Reveal } from "./ui";
 import CmsEditable from "../admin/cms/CmsEditable";
 import { FEATURES } from "../lib/features";
 
-/* ---------- عنصر بصري: نافذة متصفح تعرض لوحة أداء مجردة ---------- */
-function ProductMockup() {
-  const bars = [42, 68, 55, 88, 72, 96, 61];
-  const { t } = useLanguage();
-
-  return (
-    <div className="relative mx-auto w-full max-w-4xl">
-      {/* توهج خلفي */}
-      <div className="pointer-events-none absolute -inset-8 rounded-[40px] bg-brand-500/15 blur-[70px]" />
-
-      {/* بطاقة عائمة يمين */}
-      <div className="absolute -right-3 top-12 z-20 hidden animate-float-slow rounded-2xl border border-white/12 bg-ink-900/85 p-3.5 shadow-2xl backdrop-blur-xl sm:-right-8 sm:block">
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-400">
-            <TrendingUp className="h-4 w-4" />
-          </span>
-          <div className="text-right">
-            <p className="text-[13px] font-black leading-none text-white">{t("hero.clearScope")}</p>
-            <p className="mt-1 text-[10.5px] text-ink-400">{t("hero.beforeStart")}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* بطاقة عائمة يسار */}
-      <div
-        className="absolute -left-3 bottom-14 z-20 hidden animate-float-slow rounded-2xl border border-white/12 bg-ink-900/85 p-3.5 shadow-2xl backdrop-blur-xl sm:-left-8 sm:block"
-        style={{ animationDelay: "1.4s" }}
-      >
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-500/15 text-brand-400">
-            <Zap className="h-4 w-4" />
-          </span>
-          <div className="text-right">
-            <p className="text-[13px] font-black leading-none text-white">{t("hero.realTesting")}</p>
-            <p className="mt-1 text-[10.5px] text-ink-400">{t("hero.allDevices")}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* نافذة المتصفح */}
-      <div className="relative overflow-hidden rounded-2xl border border-white/12 bg-ink-900/70 shadow-2xl backdrop-blur-xl">
-        {/* شريط العنوان */}
-        <div className="flex items-center gap-3 border-b border-white/8 bg-white/[0.03] px-4 py-3">
-          <div className="flex gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-          </div>
-          <div className="mx-auto flex items-center gap-2 rounded-md bg-white/5 px-3 py-1" dir="ltr">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            <span className="text-[10.5px] font-medium text-ink-400">
-              awexen.com
-            </span>
-          </div>
-        </div>
-
-        {/* محتوى اللوحة */}
-        <div className="grid gap-4 p-4 sm:grid-cols-[130px_1fr] sm:p-5">
-          {/* الشريط الجانبي */}
-          <aside className="hidden flex-col gap-2 sm:flex">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="flex items-center gap-2 rounded-lg px-2.5 py-2"
-                style={{ background: i === 1 ? "rgba(255,98,0,0.14)" : "transparent" }}
-              >
-                <span
-                  className="h-3.5 w-3.5 rounded"
-                  style={{
-                    background:
-                      i === 1 ? "rgb(255 98 0)" : "rgba(255,255,255,0.13)",
-                  }}
-                />
-                <span
-                  className="h-1.5 rounded-full"
-                  style={{
-                    width: `${52 - i * 5}%`,
-                    background:
-                      i === 1 ? "rgba(255,138,43,0.6)" : "rgba(255,255,255,0.1)",
-                  }}
-                />
-              </div>
-            ))}
-          </aside>
-
-          {/* المنطقة الرئيسية */}
-          <div className="space-y-4">
-            {/* بطاقات KPI */}
-            <div className="grid grid-cols-3 gap-2.5">
-              {[
-                { v: t("hero.approved"), l: t("hero.projectScope") },
-                { v: t("hero.clear"), l: t("hero.paymentStages") },
-                { v: t("hero.weekly"), l: t("hero.deliveryTracking") },
-              ].map((k) => (
-                <div
-                  key={k.l}
-                  className="rounded-xl border border-white/8 bg-white/[0.04] p-2.5"
-                >
-                  <p className="text-[13px] font-black text-white sm:text-[15px]">
-                    {k.v}
-                  </p>
-                  <p className="mt-0.5 text-[9.5px] text-ink-400">{k.l}</p>
-                </div>
-              ))}
-            </div>
-
-            {/* الرسم البياني */}
-            <div className="rounded-xl border border-white/8 bg-white/[0.03] p-3.5">
-              <div className="mb-3 flex items-center justify-between">
-                <span className="h-1.5 w-16 rounded-full bg-white/12" />
-                <span className="rounded-md bg-brand-500/15 px-2 py-0.5 text-[9px] font-bold text-brand-400">
-                  {t("hero.lastDays")}
-                </span>
-              </div>
-              <div className="flex h-24 items-end gap-1.5 sm:h-28">
-                {bars.map((h, i) => (
-                  <div key={i} className="flex-1">
-                    <div
-                      className="w-full rounded-t-md bg-gradient-to-t from-brand-600 to-brand-400 transition-all duration-1000 ease-out"
-                      style={{ height: `${h}%`, transitionDelay: `${i * 90}ms` }}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+import HeroEcosystem from "./HeroEcosystem";
 
 /* ------------------------------- Hero ---------------------------------- */
 export default function Hero() {
@@ -267,8 +137,8 @@ export default function Hero() {
         </div>
 
         {/* العنصر البصري */}
-        <Reveal delay={380} dir="scale" className="mt-12 sm:mt-20">
-          <ProductMockup />
+        <Reveal delay={380} dir="scale" className="hero-ecosystem-reveal mt-12 sm:mt-20">
+          <HeroEcosystem />
         </Reveal>
 
         {/* الإحصائيات */}
