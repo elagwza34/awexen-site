@@ -7,7 +7,8 @@ import ResourceManager from "./ResourceManager";
 
 const MAX_PDF_SIZE = 10 * 1024 * 1024;
 
-export default function KnowledgeManager({ userId }: { userId: string }) {
+export default function KnowledgeManager({ userId, permissions }: { userId: string; permissions: ReadonlySet<string> }) {
+  const canImport = permissions.has("knowledge.create") && permissions.has("knowledge.manage");
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [topic, setTopic] = useState("عام");
@@ -23,7 +24,7 @@ export default function KnowledgeManager({ userId }: { userId: string }) {
 
   const uploadPdf = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!supabase || !file || !title.trim() || uploading) return;
+    if (!canImport || !supabase || !file || !title.trim() || uploading) return;
     if (file.size > MAX_PDF_SIZE) {
       setError("الحد الأقصى لحجم ملف PDF هو 10 ميجابايت.");
       return;
@@ -90,7 +91,7 @@ export default function KnowledgeManager({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-brand-500/20 bg-brand-500/[0.035] p-4 sm:p-5">
+      {canImport && <section className="rounded-xl border border-brand-500/20 bg-brand-500/[0.035] p-4 sm:p-5">
         <div className="flex items-start gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-500/15 text-brand-300"><FileText className="h-4 w-4" /></span>
           <div>
@@ -124,9 +125,12 @@ export default function KnowledgeManager({ userId }: { userId: string }) {
             </button>
           </div>
         </form>
-      </section>
+      </section>}
 
-      <ResourceManager key={refreshKey} definition={resources.knowledge} draftOwnerId={userId} />
+      <ResourceManager key={refreshKey} definition={resources.knowledge} draftOwnerId={userId} access={{
+        create: permissions.has("knowledge.create"), edit: permissions.has("knowledge.edit"),
+        delete: permissions.has("knowledge.delete"), manage: permissions.has("knowledge.manage"), publish: true,
+      }} />
     </div>
   );
 }

@@ -39,7 +39,9 @@ async function requireKnowledgeEditor(request: Request): Promise<void> {
   });
   const { data: userData, error: userError } = await auth.auth.getUser(token);
   if (userError || !userData.user) throw new HttpError(401, "جلسة الإدارة غير صالحة.");
-  const access = await auth.rpc("has_awexen_role", { allowed_roles: ["owner", "admin", "editor"] });
+  const access = await auth.rpc("awexen_has_all_permissions", {
+    requested_module: "knowledge", requested_actions: ["view", "create", "manage"],
+  });
   if (access.error || access.data !== true) {
     throw new HttpError(403, "لا تملك صلاحية إدارة قاعدة المعرفة.");
   }

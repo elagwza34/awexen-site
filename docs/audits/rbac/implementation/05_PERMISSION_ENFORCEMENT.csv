@@ -78,11 +78,11 @@ applications,view_sensitive,implemented,"Dashboard, restrictive Data API policie
 ai,view,implemented,Dashboard and settings RPC; view-only denial and granted settings write tested locally.
 ai,edit,implemented,Dashboard and settings RPC; view-only denial and granted settings write tested locally.
 ai,manage,partial,Dashboard control and Edge guard; provider execution requires staging
-knowledge,view,unimplemented,Registry and editor only. Existing application authorization remains.
-knowledge,create,unimplemented,Registry and editor only. Existing application authorization remains.
-knowledge,edit,unimplemented,Registry and editor only. Existing application authorization remains.
-knowledge,delete,unimplemented,Registry and editor only. Existing application authorization remains.
-knowledge,manage,unimplemented,Registry and editor only. Existing application authorization remains.
+knowledge,view,implemented,"Dashboard, restrictive table RLS and independent record permissions exercised in knowledge-permissions.sql. Published answers remain public."
+knowledge,create,implemented,"Dashboard, restrictive table RLS and independent record permissions exercised in knowledge-permissions.sql. Published answers remain public."
+knowledge,edit,implemented,"Dashboard, restrictive table RLS and independent record permissions exercised in knowledge-permissions.sql. Published answers remain public."
+knowledge,delete,implemented,"Dashboard, restrictive table RLS and independent record permissions exercised in knowledge-permissions.sql. Published answers remain public."
+knowledge,manage,partial,"PDF UI, Edge grant, scoped file policies and synthetic Storage authorization tested. Real PDF extraction and managed Storage transport pending."
 inquiries,view,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
 inquiries,edit,partial,Status control and Data API update gated; dedicated action fixture coverage incomplete.
 inquiries,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
