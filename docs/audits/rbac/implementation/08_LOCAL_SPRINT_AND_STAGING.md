@@ -18,6 +18,11 @@ The registry reconciliation checkpoint records **70 of 101 applicable permission
 - Real invitations, default profile bootstrap, mail delivery, password setup, token refresh and managed Storage remain staging-dependent. The pending `users.create` tracker row retains partial status. Permission assignment, password recovery and other delegation paths still need independent verification or implementation.
 - Stage `202612030011` before its Edge and frontend artifacts. To roll back, restore the prior artifacts first and then drop `public.awexen_register_invited_employee(uuid,uuid,text)` in a compensating migration. Preserve accounts already invited and their audit records. Confirm in staging that failed post-invite registration can be reconciled without sending duplicate invitations.
 
+### Checkpoint regression evidence
+
+- Passed 11 PostgreSQL fixtures, 38 frontend unit tests, 8 Django tests and 9 Deno tests. CRM regression, Deno lint and type checking, frontend TypeScript and the production build passed. Frontend `npm audit --audit-level=low` reported zero vulnerabilities. No frontend ESLint script or config was present.
+- The public Playwright run passed 121 of 123 tests, including all 41 Chromium tests. Two public SEO tests timed out in WebKit while a separate build was writing to the same output directory. The isolated sequential WebKit SEO rerun passed all four tests. The Playwright suite disables Supabase by design.
+
 The [per-permission tracker](05_PERMISSION_ENFORCEMENT.csv) retains 106 registered keys across 22 sections. There are **69 implemented locally, 22 partial, 10 unimplemented, and 5 non-applicable**. Eleven sections have every applicable key implemented locally: Applications, Blog, Inquiries, Jobs, Messages, Monitoring, Offers, Overview, Pricing, Quotes, and Settings. Verified production readiness remains **31/100**.
 
 The five non-applicable keys are recorded individually. Analytics has no export endpoint or control. Monitoring refresh repeats the read operation. Messages does not offer status editing. Public installment terms have no private financial projection. The Calculator admin workspace has no export operation, and its separate public quotation flow uses customer authorization.
