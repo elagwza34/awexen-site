@@ -94,14 +94,14 @@ export default function PortfolioPage() {
                     <span className="absolute right-3 top-3 rounded-full bg-white/92 px-3 py-1 text-[11.5px] font-bold text-ink-700 backdrop-blur">
                       {projectTag}
                     </span>
-                  </div>
 
-                  {p.site && (
-                    <a href={p.site} target="_blank" rel="noreferrer" className="absolute inset-x-0 bottom-0 flex gap-2 p-4 relative z-50">
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      {t("portfolio.visitSite")}
-                    </a>
-                  )}
+                    {p.site && (
+                      <a href={p.site} target="_blank" rel="noreferrer" className="absolute right-3 bottom-3 flex items-center gap-1 rounded-lg bg-orange-500 px-3 py-1.5 text-[12px] font-bold text-white hover:bg-orange-600 transition-colors z-50">
+                        <ExternalLink className="h-3 w-3" />
+                        {t("portfolio.visitSite")}
+                      </a>
+                    )}
+                  </div>
 
                   <div className="flex flex-1 flex-col p-5">
                     <h3 className="text-[19px] font-extrabold text-ink-900 transition-colors group-hover:text-brand-600">
