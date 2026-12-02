@@ -32,7 +32,6 @@ import OffersPanel from "../admin/OffersPanel";
 import AnalyticsPanel from "../admin/AnalyticsPanel";
 import ProductionMonitoring from "../admin/ProductionMonitoring";
 import CalculatorAdmin from "../admin/calculator/CalculatorAdmin";
-import { analyticsAdminAllowed } from "../lib/trackingPolicy";
 import ResourceManager from "../admin/ResourceManager";
 import KnowledgeManager from "../admin/KnowledgeManager";
 import AiChatPanel from "../admin/AiChatPanel";
@@ -105,7 +104,6 @@ export default function AdminDashboard({ userId }: { userId: string }) {
   const [permissions, setPermissions] = useState<ReadonlySet<string>>(new Set());
   const [email, setEmail] = useState("");
   const [sessionReady, setSessionReady] = useState(false);
-  const [analyticsAccessVerified, setAnalyticsAccessVerified] = useState(false);
   const [navSearch, setNavSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [clearingCache, setClearingCache] = useState(false);
@@ -152,7 +150,6 @@ export default function AdminDashboard({ userId }: { userId: string }) {
         setPermissions(granted);
         const access = await loadDashboardAccess(data.session);
         if (access.adminRole) setRole(access.adminRole);
-        setAnalyticsAccessVerified(access.role === "admin" && analyticsAdminAllowed(access.adminRole ?? "", true));
       }
       setEmail(data.session?.user.email ?? "");
     }).catch(() => {}).finally(() => setSessionReady(true));
@@ -173,8 +170,8 @@ export default function AdminDashboard({ userId }: { userId: string }) {
 
   const visibleItems = useMemo(() => navItems.filter((item) =>
     canViewGranularSection(item.key, permissions)
-    ?? (item.roles.includes(role) && (item.key !== "analytics" || analyticsAccessVerified))
-  ), [role, analyticsAccessVerified, permissions]);
+    ?? item.roles.includes(role)
+  ), [role, permissions]);
   const filteredItems = useMemo(() => {
     const query = navSearch.trim().toLocaleLowerCase("ar");
     return query ? visibleItems.filter((item) => `${item.label} ${item.group}`.toLocaleLowerCase("ar").includes(query)) : visibleItems;
@@ -318,7 +315,7 @@ export default function AdminDashboard({ userId }: { userId: string }) {
         </aside>
 
         <main inert={menuOpen} className="min-w-0 rounded-xl border border-white/[0.07] bg-[#0d111b] p-4 sm:p-5">
-          {active === "analytics" && analyticsAccessVerified && <AnalyticsPanel />}
+          {active === "analytics" && canViewGranularSection("analytics", permissions) && <AnalyticsPanel />}
           {active === "monitoring" && <ProductionMonitoring />}
           {active === "overview" && permissions.has("overview.view") && <OverviewPanel role={role} goTo={safeGoTo} />}
           {(active === "portfolio" || active === "blog" || active === "jobs" || active === "trusted_logos") && <ResourceManager key={active} definition={resources[active]} draftOwnerId={userId}

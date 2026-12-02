@@ -3,6 +3,12 @@ import { canViewGranularSection, resolveAdminSection } from "../../src/admin/sec
 import type { SectionKey } from "../../src/admin/types";
 
 describe("dashboard permission routing", () => {
+  it("requires the analytics view grant for navigation and direct URL resolution", () => {
+    expect(canViewGranularSection("analytics", new Set(["monitoring.view"]))).toBe(false);
+    expect(resolveAdminSection("analytics", new Set(["overview"]))).toBe("overview");
+    expect(canViewGranularSection("analytics", new Set(["analytics.view"]))).toBe(true);
+    expect(resolveAdminSection("analytics", new Set(["overview", "analytics"]))).toBe("analytics");
+  });
   it("requires the financial grant for offers and calculators", () => {
     expect(canViewGranularSection("offers", new Set(["offers.view"]))).toBe(false);
     expect(canViewGranularSection("calculator", new Set(["calculator.view", "offers.view_financial"]))).toBe(false);

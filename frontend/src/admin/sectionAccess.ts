@@ -2,6 +2,7 @@ import type { SectionKey } from "./types";
 
 const viewRequirements: Partial<Record<SectionKey, readonly string[]>> = {
   overview: ["view"],
+  analytics: ["view"],
   monitoring: ["view"],
   calculator: ["view", "view_financial"],
   pricing: ["view"],

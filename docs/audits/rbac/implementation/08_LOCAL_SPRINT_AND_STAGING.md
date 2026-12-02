@@ -2,6 +2,15 @@
 
 ## Local coverage
 
+The registry reconciliation checkpoint records **70 of 101 applicable permissions implemented locally, 22 partial, 9 unimplemented, and 12 of 22 sections complete**. The figures below describe checkpoint `8776efd`. Verified production readiness remains **31/100**.
+
+### Analytics and registry reconciliation
+
+- Analytics navigation and direct-route rendering now require `analytics.view`. Migration `202612030009` grants it to owner and admin by default. The report loader remains disconnected, with no reporting API or data to protect.
+- Migration `202612030010` retires five unused keys. Analytics has no export control or provider endpoint. Monitoring refresh calls its read-only GET again. Messages has no edit control or update policy. The Calculator administration panel has no export action and the separate customer quotation remains token-scoped. Pricing has deliberately public installment terms and no distinct private financial projection.
+- Retirement removes only matching permission definitions and their bindings. The editor reads the registry dynamically. PostgreSQL 17 applied both migrations and passed positive and negative analytics checks using synthetic sessions. The active registry matched the 101-key CSV after excluding 18 historical LMS keys retained by the pre-retirement fixture. All 38 frontend unit tests, TypeScript and the production build passed.
+- For rollback, export those five permission rows and any matching system, role and employee bindings from staging immediately before applying the migration. Restore registry rows before bindings in a single compensating transaction. To roll back Analytics, restore the prior frontend artifact and remove the two default system grants inserted by `202612030009`. Keep existing employee assignments, session cutoffs and LMS retirement intact.
+
 The [per-permission tracker](05_PERMISSION_ENFORCEMENT.csv) retains 106 registered keys across 22 sections. There are **69 implemented locally, 22 partial, 10 unimplemented, and 5 non-applicable**. Eleven sections have every applicable key implemented locally: Applications, Blog, Inquiries, Jobs, Messages, Monitoring, Offers, Overview, Pricing, Quotes, and Settings. Verified production readiness remains **31/100**.
 
 The five non-applicable keys are recorded individually. Analytics has no export endpoint or control. Monitoring refresh repeats the read operation. Messages does not offer status editing. Public installment terms have no private financial projection. The Calculator admin workspace has no export operation, and its separate public quotation flow uses customer authorization.
