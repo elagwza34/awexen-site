@@ -1,0 +1,30 @@
+﻿# Local RBAC sprint and staging verification
+
+## Local coverage
+
+The [per-permission tracker](05_PERMISSION_ENFORCEMENT.csv) retains 106 registered keys across 22 sections. There are **69 implemented locally, 22 partial, 10 unimplemented, and 5 non-applicable**. Eleven sections have every applicable key implemented locally: Applications, Blog, Inquiries, Jobs, Messages, Monitoring, Offers, Overview, Pricing, Quotes, and Settings. Verified production readiness remains **31/100**.
+
+The five non-applicable keys are recorded individually. Analytics has no export endpoint or control. Monitoring refresh repeats the read operation. Messages does not offer status editing. Public installment terms have no private financial projection. The Calculator admin workspace has no export operation, and its separate public quotation flow uses customer authorization.
+
+## Evidence
+
+- Knowledge uses separate dashboard, record, PDF extraction and private Storage guards. PostgreSQL fixtures cover public published reads, staff draft reads, independent actions, and the PDF upload and deletion policy. Managed Storage and real extraction remain pending.
+- CRM invoice printing now fetches its payload through a permission-checked RPC. Intake checks permission and existence of the linked source at the write boundary. Fixtures exercised accepted and rejected cases.
+- Calculator save and restore compare draft structure against the expected revision. Separate grants cover additions, removals, archiving and restoration. Pure Deno tests cover nested fields and edit/reorder behavior. Per-item UI controls and a real authenticated Edge request remain unverified.
+- Fixtures verified separate inbox permission checks and the pricing administration projection. Public pricing reads remained available.
+- The employee fixture covered assignment of a custom role, inherited read access, denied and allowed overrides, live permission changes, protection of the owner role, and denial of a pre-suspension session after reactivation. The Edge endpoint requires a current owner session and an explicit create or reset grant. Actual Auth account creation and mail delivery were not exercised by the fixtures.
+- Disposable PostgreSQL fixtures, 37 frontend unit tests, 41 public Chromium tests, 8 Django tests and 8 Deno tests passed. CRM regression, TypeScript, Deno lint and the production build passed. The browser suite runs with Supabase disabled and includes retired LMS route checks.
+
+Remaining local implementation includes granular employee delegation outside the owner-only pathways, further Calculator UI integration, and remaining CRM, analytics, inbox and file actions listed in the tracker. Neither a complete local permission set nor a production readiness change is claimed.
+
+## Staging acceptance plan
+
+Use a separate Supabase project with disposable identities and mail recipients. Check the exact migration IDs and installed policy definitions before importing any synthetic data. Rehearse database and separate Storage recovery using the [LMS removal runbook](../../lms-removal/README.md).
+
+1. **Provisioning and recovery.** Invite a new employee, verify email delivery and one-time password setup, and check that invitation use never assigns an elevated role. Exercise duplicate invitations, reset-email denial for an unauthorized admin, an expired link, and reset delivery for an authorized owner without exposing credentials.
+2. **Authenticated navigation and writes.** Use owner, administrator, scoped custom-role and read-only accounts. Check every visible section, deep-link to a hidden section, and verify that unauthorized direct RPC/Edge requests and table writes fail. Verify Owner protection and activity history.
+3. **Role changes and stale sessions.** Set Allow, Deny and Inherit while an employee stays signed in. Repeat authorized reads and mutations, refresh the real access token, suspend the employee and try the old token, then reactivate and verify a new sign-in is required.
+4. **Storage and delivery.** Upload, sign, download and delete synthetic PDFs and shared media under the proper grants, and repeat with a denied account, expired session and unrelated path. Subscribe a test push device; revoke its session and confirm subsequent messages are not delivered. Preserve ordinary support conversations and published public content.
+5. **Legacy and ledger parity.** Verify a legacy owner, a shared customer identity, retained finance and audit data, existing policies and independently inspected grants. Confirm retired routes, Edge slugs and privilege bindings do not exist. Record real migration-history differences and reconcile before release.
+
+No rollout has been authorized. Stage the known baseline and retirement migration first, followed by the prior RBAC checkpoints and sprint migrations `202612030004` through `202612030008`. Coordinate the frontend and Edge contracts with the SQL changes. Any production rollout requires reconciled history, accepted staging evidence, verified backups and separate authorization. Retain artifacts and restore only the affected versioned policy or routine on a staged rollback. Preserve staff cutoff and owner safeguards, and use the separate database and Storage restoration rehearsal for destructive retirement recovery.
