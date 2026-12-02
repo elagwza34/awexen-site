@@ -321,12 +321,10 @@ export default function AdminDashboard({ userId }: { userId: string }) {
           {active === "analytics" && analyticsAccessVerified && <AnalyticsPanel />}
           {active === "monitoring" && <ProductionMonitoring />}
           {active === "overview" && permissions.has("overview.view") && <OverviewPanel role={role} goTo={safeGoTo} />}
-          {active === "portfolio" && <ResourceManager definition={resources.portfolio} draftOwnerId={userId} />}
-          {(active === "blog" || active === "jobs") && <ResourceManager key={active} definition={resources[active]} draftOwnerId={userId}
-            access={{ create: permissions.has(`${active}.create`), edit: permissions.has(`${active}.edit`), delete: permissions.has(`${active}.delete`), publish: permissions.has(`${active}.publish`) }} />}
+          {(active === "portfolio" || active === "blog" || active === "jobs" || active === "trusted_logos") && <ResourceManager key={active} definition={resources[active]} draftOwnerId={userId}
+            access={{ create: permissions.has(`${active}.create`), edit: permissions.has(`${active}.edit`), delete: permissions.has(`${active}.delete`), publish: permissions.has(`${active}.publish`), manage: permissions.has(`${active}.manage`) }} />}
           {active === "clients" && <CrmWorkspace permissions={permissions} userId={userId} />}
           {active === "offers" && <OffersPanel access={{ create: permissions.has("offers.create"), edit: permissions.has("offers.edit"), delete: permissions.has("offers.delete"), publish: permissions.has("offers.publish") }} />}
-          {active === "trusted_logos" && <ResourceManager definition={resources.trusted_logos} draftOwnerId={userId} />}
           {active === "knowledge" && <KnowledgeManager userId={userId} />}
           {active === "ai" && <AiChatPanel canEdit={permissions.has("ai.edit")} canTest={permissions.has("ai.manage")} />}
           {active === "support" && <SupportInbox canReply={permissions.has("support.create")} canEdit={permissions.has("support.edit")} canManage={permissions.has("support.manage")} />}

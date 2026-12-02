@@ -139,7 +139,7 @@ function fingerprint(value: AdminRow) {
   return JSON.stringify(value);
 }
 
-function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, uploading }: {
+function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, uploading, canManage = true }: {
   field: FieldDefinition;
   value: unknown;
   onChange: (value: unknown) => void;
@@ -149,6 +149,7 @@ function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, 
   /** برفع صور متعددة ويبني من كل صورة سطر منفصل في الجدول. */
   onImagesUpload?: (files: File[]) => void;
   uploading?: boolean;
+  canManage?: boolean;
 }) {
   const inputId = useId();
   const [dragging, setDragging] = useState(false);
@@ -180,6 +181,7 @@ function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, 
         managerLabel={field.optionsManagerLabel}
         value={String(value ?? "")}
         required={field.required}
+        canManage={canManage}
         onChange={onChange}
         onPick={field.optionsSyncKey && onSync
           ? (_ar, en) => onSync(field.optionsSyncKey!, en)
@@ -202,7 +204,7 @@ function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, 
 
   if (field.type === "image") {
     const selectFiles = (files: File[]) => {
-      if (uploading) return;
+      if (uploading || !canManage) return;
       if (files.length > 1) {
         onImagesUpload?.(files);
       } else if (files.length === 1) {
@@ -225,7 +227,7 @@ function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, 
             </button>
           </div>
         )}
-        <label
+        {canManage && <label
           htmlFor={inputId}
           onDragEnter={(event) => { event.preventDefault(); if (!uploading) setDragging(true); }}
           onDragOver={(event) => { event.preventDefault(); if (!uploading) setDragging(true); }}
@@ -256,7 +258,7 @@ function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, 
               event.target.value = "";
             }}
           />
-        </label>
+        </label>}
         <details className="rounded-lg border border-white/8 bg-white/[0.02] px-3 py-2">
           <summary className="cursor-pointer text-[9.5px] font-bold text-white/40">استخدام رابط صورة بدل الرفع</summary>
           <input name={field.key} aria-label={`${field.label} كرابط`} type="url" dir="ltr" value={String(value ?? "")} onChange={(event) => onChange(event.target.value)} placeholder="https://example.com/project.webp" className={`${base} text-left`} />
@@ -284,8 +286,8 @@ function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, 
   );
 }
 
-type ResourceAccess = { create: boolean; edit: boolean; delete: boolean; publish: boolean };
-const defaultAccess: ResourceAccess = { create: true, edit: true, delete: true, publish: true };
+type ResourceAccess = { create: boolean; edit: boolean; delete: boolean; publish: boolean; manage: boolean };
+const defaultAccess: ResourceAccess = { create: true, edit: true, delete: true, publish: true, manage: true };
 
 export default function ResourceManager({ definition, draftOwnerId, access = defaultAccess }: {
   definition: ResourceDefinition;
@@ -610,7 +612,7 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
   };
 
   const uploadImage = async (field: FieldDefinition, file: File) => {
-    if (!field.storageBucket || uploadingField) return;
+    if (!access.manage || !field.storageBucket || uploadingField) return;
     setUploadingField(field.key);
     setError(null);
     try {
@@ -761,6 +763,7 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
                     ? { ...field, options: field.options?.filter((option) => option.value !== "published") }
                     : field}
                   value={form[field.key]}
+                  canManage={access.manage}
                   onChange={(value) => {
                     setError(null);
                     setForm((current) => ({ ...current, [field.key]: value }));

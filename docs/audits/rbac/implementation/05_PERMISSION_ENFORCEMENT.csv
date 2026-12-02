@@ -50,22 +50,22 @@ clients,export,partial,"Dashboard navigation, scoped CRM RLS and disposable fixt
 clients,manage,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
 clients,view_sensitive,implemented,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
 clients,view_financial,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
-portfolio,view,unimplemented,Registry and editor only. Existing application authorization remains.
-portfolio,create,unimplemented,Registry and editor only. Existing application authorization remains.
-portfolio,edit,unimplemented,Registry and editor only. Existing application authorization remains.
-portfolio,delete,unimplemented,Registry and editor only. Existing application authorization remains.
-portfolio,publish,unimplemented,Registry and editor only. Existing application authorization remains.
-portfolio,manage,unimplemented,Registry and editor only. Existing application authorization remains.
+portfolio,view,implemented,Dashboard controls and restrictive Data API checks; independent publication fixture and public reads preserved.
+portfolio,create,implemented,Dashboard controls and restrictive Data API checks; independent publication fixture and public reads preserved.
+portfolio,edit,implemented,Dashboard controls and restrictive Data API checks; independent publication fixture and public reads preserved.
+portfolio,delete,implemented,Dashboard controls and restrictive Data API checks; independent publication fixture and public reads preserved.
+portfolio,publish,implemented,Dashboard controls and restrictive Data API checks; independent publication fixture and public reads preserved.
+portfolio,manage,partial,Category and owned project-media ACL; shared bucket and historic path verification pending.
 blog,view,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
 blog,create,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
 blog,edit,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
 blog,delete,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
 blog,publish,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
-trusted_logos,view,unimplemented,Registry and editor only. Existing application authorization remains.
-trusted_logos,create,unimplemented,Registry and editor only. Existing application authorization remains.
-trusted_logos,edit,unimplemented,Registry and editor only. Existing application authorization remains.
-trusted_logos,delete,unimplemented,Registry and editor only. Existing application authorization remains.
-trusted_logos,manage,unimplemented,Registry and editor only. Existing application authorization remains.
+trusted_logos,view,partial,Public logo listing retained; separate section visibility is checked in the dashboard.
+trusted_logos,create,implemented,Independent dashboard CRUD and restrictive logo RLS verified by fixture.
+trusted_logos,edit,implemented,Independent dashboard CRUD and restrictive logo RLS verified by fixture.
+trusted_logos,delete,implemented,Independent dashboard CRUD and restrictive logo RLS verified by fixture.
+trusted_logos,manage,partial,Scoped logo RLS and bucket permissions; actual Storage transport verification pending.
 jobs,view,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
 jobs,create,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
 jobs,edit,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
