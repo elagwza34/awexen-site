@@ -52,7 +52,7 @@ export default function Portfolio() {
                     {projectTag}
                   </span>
 
-                  <div className="absolute inset-x-0 bottom-0 flex translate-y-5 items-center gap-2 p-4 opacity-0 transition-all duration-400 group-hover:translate-y-0 group-hover:opacity-100">
+                  <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 p-4 transition-opacity duration-300 opacity-100">
                     {p.site && <a
                       href={p.site}
                       target="_blank"
