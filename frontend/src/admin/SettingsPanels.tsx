@@ -4,6 +4,9 @@ import { defaultAdminSettings, readStoredSettings, writeStoredSettings, type Adm
 import { supabase } from "../lib/supabase";
 import type { AdminRole } from "./types";
 
+const SITE_SETTINGS_COLUMNS =
+  "name,brand_ar,tagline,description,address,email,phones,hours,whatsapp,instagram,facebook,tiktok,primary_color,seo_title,seo_description,canonical_url,analytics_id,meta_pixel_id,google_tag_id,custom_head";
+
 const inputClass = "mt-1.5 w-full rounded-lg border border-white/10 bg-ink-950/70 px-3 py-2.5 text-[12px] text-white outline-none focus:border-brand-500";
 
 const dbToForm = (row: Record<string, unknown>): AdminSettings => ({
@@ -27,11 +30,6 @@ const dbToForm = (row: Record<string, unknown>): AdminSettings => ({
   metaPixelId: String(row.meta_pixel_id ?? defaultAdminSettings.metaPixelId),
   googleTagId: String(row.google_tag_id ?? defaultAdminSettings.googleTagId),
   customHead: String(row.custom_head ?? defaultAdminSettings.customHead),
-  zoomApiKey: String(row.zoom_api_key ?? defaultAdminSettings.zoomApiKey),
-  zoomApiSecret: String(row.zoom_api_secret ?? defaultAdminSettings.zoomApiSecret),
-  zoomAccountId: String(row.zoom_account_id ?? defaultAdminSettings.zoomAccountId),
-  googleMeetCredentials: String(row.google_meet_credentials ?? defaultAdminSettings.googleMeetCredentials),
-  googleCalendarApiKey: String(row.google_calendar_api_key ?? defaultAdminSettings.googleCalendarApiKey),
 });
 
 export function SiteSettingsPanel() {
@@ -43,7 +41,7 @@ export function SiteSettingsPanel() {
   const load = useCallback(async () => {
     setLoading(true);
     if (supabase) {
-      const { data } = await supabase.from("site_settings").select("*").eq("id", 1).maybeSingle();
+      const { data } = await supabase.from("site_settings").select(SITE_SETTINGS_COLUMNS).eq("id", 1).maybeSingle();
       if (data) setForm(dbToForm(data));
     }
     setLoading(false);
@@ -79,11 +77,6 @@ export function SiteSettingsPanel() {
       meta_pixel_id: form.metaPixelId,
   google_tag_id: form.googleTagId,
   custom_head: form.customHead,
-  zoom_api_key: form.zoomApiKey,
-  zoom_api_secret: form.zoomApiSecret,
-  zoom_account_id: form.zoomAccountId,
-  google_meet_credentials: form.googleMeetCredentials,
-  google_calendar_api_key: form.googleCalendarApiKey,
 };
 
     if (supabase) {
@@ -109,10 +102,6 @@ export function SiteSettingsPanel() {
     { key: "seoTitle", label: "عنوان SEO الافتراضي", wide: true }, { key: "seoDescription", label: "وصف SEO الافتراضي", type: "textarea", wide: true },
     { key: "canonicalUrl", label: "Canonical URL", wide: true }, { key: "analyticsId", label: "Google Analytics" },
     { key: "googleTagId", label: "Google Tag Manager" }, { key: "metaPixelId", label: "Meta Pixel" },
-    { key: "zoomApiKey", label: "Zoom API Key", wide: true }, { key: "zoomApiSecret", label: "Zoom API Secret", wide: true },
-    { key: "zoomAccountId", label: "Zoom Account ID", wide: true },
-    { key: "googleMeetCredentials", label: "Google Meet Credentials (JSON)", type: "textarea", wide: true },
-    { key: "googleCalendarApiKey", label: "Google Calendar API Key", wide: true },
   ];
 
   return (

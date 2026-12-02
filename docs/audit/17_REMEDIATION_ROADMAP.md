@@ -1,0 +1,13 @@
+# Remediation roadmap
+
+Execution requires explicit approval.
+
+| Stage | Scope and dependencies | Acceptance | Regression risk and rollback |
+|---|---|---|---|
+| 1. Security and integrity | AWX-001, AWX-006, AWX-010. Coordinate credential owners, release tooling, DB owner and backup evidence. | Effective public grants exclude secrets, provider credentials are managed privately, high-severity audit passes, and migration history is reconciled. | Branding and provider access may break. Restore only a safe permission/configuration set. Do not restore exposed credentials as a rollback. Keep dependency and schema revisions separate. |
+| 2. Core workflows | AWX-002, AWX-003, AWX-004. Confirm draft semantics, provider support and section order. | Rollback and retry preserve complete drafts. Google Meet UI reflects available behavior. CMS moves exactly one adjacent position. | Existing drafts, sessions and tied orders may behave differently. Preserve old rows and feature-gate new paths for recovery. |
+| 3. Architecture/integrations | AWX-005, AWX-008. Establish provider state and one gated release owner. | Provisioning is visible and retry-safe. Failed CI never promotes frontend. | Duplicate meetings or interrupted releases. Keep a valid prior artifact, compatible backend and reconciliation path. |
+| 4. UI/UX | AWX-009. Reuse current dialog conventions and verify representative consumers. | Focus containment, safe default, Escape and opener restoration work in RTL and LTR. | Confirmation interactions are shared. Revert component revision upon verified workflow regression. |
+| 5. Performance/cleanup | AWX-007 and reviewed cleanup candidates. Measure a synthetic CRM workload and identify active tooling. | Bounded initial data fetch with equivalent totals and search. Unused tooling removal preserves supported paths. | Aggregates and paging can drift. Retain old read path temporarily for comparison and rollback. |
+| 6. Regression coverage | Add stage-specific authorization, concurrency, integration and recovery fixtures. | Role matrix, paid flows, publication, idempotency and provider failures run in CI with disposable data. | Flaky provider tests can block releases. Use stubs and isolate true provider smoke tests. |
+| 7. Readiness rehearsal | Validate staging and approved production metadata. Confirm restoration, release and monitoring ownership. | Same commit passes all gates, restore and rollback drills finish, and open release blockers are signed off. | Cross-stack version mismatch is the principal recovery concern. Keep a tested artifact pair and escalation contacts. |

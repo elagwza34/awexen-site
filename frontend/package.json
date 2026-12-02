@@ -42,5 +42,12 @@
     "vite": "^7.3.8",
     "vitest": "^5.1.2",
     "wrangler": "^4.59.1"
+  },
+  "overrides": {
+    "wrangler": {
+      "miniflare": {
+        "ws": "8.23.1"
+      }
+    }
   }
 }

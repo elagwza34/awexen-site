@@ -92,7 +92,6 @@ export type LiveMeeting = {
   meeting_url: string;
   meeting_id?: string | null;
   meeting_password?: string | null;
-  host_url?: string | null;
   starts_at?: string | null;
   ends_at?: string | null;
 };

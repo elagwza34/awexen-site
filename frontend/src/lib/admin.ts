@@ -22,11 +22,6 @@ export type AdminSettings = {
   metaPixelId: string;
   googleTagId: string;
   customHead: string;
-  zoomApiKey: string;
-  zoomApiSecret: string;
-  zoomAccountId: string;
-  googleMeetCredentials: string;
-  googleCalendarApiKey: string;
 };
 
 export const defaultAdminSettings: AdminSettings = {
@@ -52,11 +47,6 @@ export const defaultAdminSettings: AdminSettings = {
   metaPixelId: "",
   googleTagId: "",
   customHead: "",
-  zoomApiKey: "",
-  zoomApiSecret: "",
-  zoomAccountId: "",
-  googleMeetCredentials: "",
-  googleCalendarApiKey: "",
 };
 
 export const STORAGE_KEY = "awexen-admin-settings";
@@ -108,21 +98,36 @@ function injectApprovedGtm() {
   document.head.appendChild(script);
 }
 
-export function readStoredSettings() {
-  if (typeof window === "undefined") return {} as Partial<AdminSettings>;
+function safeAdminSettings(value: unknown): Partial<AdminSettings> {
+  if (!value || typeof value !== "object") return {};
+  return Object.fromEntries(Object.entries(value).filter(([key, setting]) =>
+    Object.prototype.hasOwnProperty.call(defaultAdminSettings, key) && typeof setting === "string"
+  ));
+}
 
+export function readStoredSettings(): Partial<AdminSettings> {
+  if (typeof window === "undefined") return {};
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {} as Partial<AdminSettings>;
-    return JSON.parse(raw) as Partial<AdminSettings>;
+    if (!raw) return {};
+    const settings = safeAdminSettings(JSON.parse(raw));
+    const sanitized = JSON.stringify(settings);
+    if (sanitized !== raw) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, sanitized);
+      } catch {
+        // The sanitized projection stays safe when storage is read-only.
+      }
+    }
+    return settings;
   } catch {
-    return {} as Partial<AdminSettings>;
+    return {};
   }
 }
 
 export function writeStoredSettings(settings: Partial<AdminSettings>) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(safeAdminSettings(settings)));
 }
 
 export function getAnalyticsConfig() {

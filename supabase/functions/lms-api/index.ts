@@ -11,6 +11,7 @@ import {
   requestId,
 } from "../_shared/http.ts";
 import { supabasePublishableKey, supabaseSecretKey } from "../_shared/supabase-keys.ts";
+import { createZoomMeeting, PARTICIPANT_MEETING_COLUMNS, participantMeeting } from "./meeting-security.ts";
 
 type Row = Record<string, unknown>;
 type Membership = {
@@ -29,18 +30,6 @@ type LmsContext = {
   memberships: Membership[];
 };
 type DatabaseClient = SupabaseClient;
-type LiveMeeting = {
-  id?: string;
-  lesson_id: string;
-  provider: "zoom" | "google_meet";
-  meeting_url: string;
-  meeting_id?: string | null;
-  meeting_password?: string | null;
-  host_url?: string | null;
-  starts_at?: string | null;
-  ends_at?: string | null;
-};
-
 const CONTENT_ROLES = ["organization_admin", "lms_manager"];
 const ENROLLMENT_ROLES = ["organization_admin", "lms_manager", "support_agent"];
 const INSTRUCTOR_ROLE = "instructor";
@@ -186,28 +175,26 @@ function moduleOutput(row: Row): Row {
 
 function lessonOutput(row: Row): Row {
   const { module_id, created_by_id: _createdBy, live_meeting, ...rest } = row;
-  return { ...rest, module: module_id, ...(live_meeting ? { live_meeting } : {}) };
-}
-
-async function siteSettings(db: DatabaseClient): Promise<Row> {
-  const row = unwrap(await db.from("site_settings").select("*").eq("id", 1).maybeSingle()) as Row | null;
-  return row ?? {};
+  return { ...rest, module: module_id, ...(live_meeting ? { live_meeting: participantMeeting(live_meeting as Row) } : {}) };
 }
 
 function secret(name: string): string {
   return Deno.env.get(name)?.trim() ?? "";
 }
 
-async function sendEmail(to: string[], subject: string, html: string, settings?: Row): Promise<void> {
+async function sendEmail(db: DatabaseClient, to: string[], subject: string, html: string): Promise<void> {
   const recipients = to.map((v) => String(v ?? "").trim()).filter(Boolean);
   if (!recipients.length) return;
+  const settings = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "SMTP_FROM"].every(secret)
+    ? null
+    : (await db.from("site_settings").select("smtp_host,smtp_port,smtp_user,smtp_pass,smtp_from").eq("id", 1).maybeSingle()).data;
   const host = secret("SMTP_HOST") || text(settings?.smtp_host, 500);
   const port = Number(secret("SMTP_PORT") || settings?.smtp_port || 587);
   const user = secret("SMTP_USER") || text(settings?.smtp_user, 500);
   const pass = secret("SMTP_PASS") || text(settings?.smtp_pass, 500);
   const from = secret("SMTP_FROM") || text(settings?.smtp_from, 500) || user;
   if (!host || !from) {
-    console.warn("[lms-api] SMTP not configured; skipping email", { to: recipients, subject });
+    console.warn("[lms-api] SMTP not configured; skipping email");
     return;
   }
   const transporter = nodemailer.createTransport({
@@ -235,7 +222,6 @@ async function sendLiveMeetingEmail(db: DatabaseClient, input: { email: string; 
   const course = unwrap(await db.from("courses_course").select("title").eq("id", version.course_id).maybeSingle()) as Row | null;
   const items = (await liveMeetingLessons(db, input.courseVersionId)).filter((item) => item.meeting?.meeting_url);
   if (!items.length) return;
-  const settings = await siteSettings(db);
   const rows = items.map(({ lesson, meeting }) => {
     const when = meeting?.starts_at
       ? new Date(String(meeting.starts_at)).toISOString().replace("T", " ").slice(0, 16)
@@ -245,97 +231,39 @@ async function sendLiveMeetingEmail(db: DatabaseClient, input: { email: string; 
   }).join("");
   const html = `<div dir="rtl" style="font-family:Arial,sans-serif;color:#111"><p>مرحبًا${input.name ? ` ${input.name}` : ""}،</p><p>تم تفعيل اشتراكك في <strong>${course?.title ?? version.title ?? "الكورس"}</strong>. مواعيد وروابط الجلسات المباشرة:</p><ul style="padding-inline-start:18px">${rows}</ul><p>فريق Awexen</p></div>`;
   try {
-    await sendEmail([email], `روابط جلسات ${course?.title ?? version.title ?? "الكورس"} المباشرة`, html, settings);
-  } catch (error) {
-    console.error("[lms-api] failed to send live meeting email", error);
+    await sendEmail(db, [email], `روابط جلسات ${course?.title ?? version.title ?? "الكورس"} المباشرة`, html);
+  } catch {
+    console.error("[lms-api] failed to send live meeting email");
   }
 }
 
-async function createZoomMeeting(settings: Row, input: { topic: string; startsAt?: string | null; endsAt?: string | null }): Promise<LiveMeeting | null> {
-  const accountId = secret("ZOOM_ACCOUNT_ID") || text(settings?.zoom_account_id, 200);
-  const clientId = secret("ZOOM_CLIENT_ID") || secret("ZOOM_API_KEY") || text(settings?.zoom_api_key, 500);
-  const clientSecret = secret("ZOOM_CLIENT_SECRET") || secret("ZOOM_API_SECRET") || text(settings?.zoom_api_secret, 500);
-  if (!accountId || !clientId || !clientSecret) return null;
-  const basic = btoa(`${clientId}:${clientSecret}`);
-  const tokenRes = await fetch(`https://zoom.us/oauth/token?grant_type=account_credentials&account_id=${encodeURIComponent(accountId)}`, {
-    method: "POST",
-    headers: { Authorization: `Basic ${basic}` },
-  });
-  if (!tokenRes.ok) throw new HttpError(502, "تعذّر الحصول على رمز Zoom.", await tokenRes.text());
-  const tokenData = await tokenRes.json() as { access_token?: string };
-  if (!tokenData.access_token) throw new HttpError(502, "رمز Zoom غير متاح.");
-  const duration = input.startsAt && input.endsAt
-    ? Math.max(15, Math.round((new Date(input.endsAt).getTime() - new Date(input.startsAt).getTime()) / 60000))
-    : 60;
-  const meetingRes = await fetch("https://api.zoom.us/v2/users/me/meetings", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${tokenData.access_token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      topic: input.topic,
-      type: 2,
-      start_time: input.startsAt ?? undefined,
-      duration,
-      settings: { join_before_host: false },
-    }),
-  });
-  if (!meetingRes.ok) throw new HttpError(502, "تعذّر إنشاء اجتماع Zoom.", await meetingRes.text());
-  const meeting = await meetingRes.json() as Record<string, unknown>;
-  return {
-    lesson_id: "",
-    provider: "zoom",
-    meeting_url: String(meeting.join_url ?? ""),
-    meeting_id: meeting.id != null ? String(meeting.id) : null,
-    meeting_password: meeting.password != null ? String(meeting.password) : null,
-    host_url: meeting.start_url != null ? String(meeting.start_url) : null,
-    starts_at: input.startsAt ?? null,
-    ends_at: input.endsAt ?? null,
-  };
-}
-
-function createGoogleMeetMeeting(settings: Row, _input: { topic: string; startsAt?: string | null; endsAt?: string | null }): Promise<LiveMeeting | null> {
-  const credsRaw = secret("GOOGLE_MEET_CREDENTIALS") || secret("GOOGLE_SERVICE_ACCOUNT_JSON") || text(settings?.google_meet_credentials, 20000);
-  if (!credsRaw) return Promise.resolve(null);
-  // Placeholder: full Google Meet/Calendar creation requires service-account JWT + Calendar API event with conferenceData.
-  // Kept as a safe stub until credentials/flow are finalized.
-  console.warn("[lms-api] Google Meet credentials present but creation flow not finalized; skipping auto-create.");
-  return Promise.resolve(null);
-}
-
-async function provisionLiveMeeting(db: DatabaseClient, lesson: Row, body: Row): Promise<LiveMeeting | null> {
+async function provisionLiveMeeting(db: DatabaseClient, lesson: Row, body: Row): Promise<Row | null> {
   if (String(lesson.content_type ?? body.content_type ?? "") !== "live") return null;
   const provider = text(body.meeting_provider ?? body.provider, 20) as "zoom" | "google_meet";
   const startsAt = body.meeting_starts_at ? new Date(String(body.meeting_starts_at)).toISOString() : (body.starts_at ? new Date(String(body.starts_at)).toISOString() : null);
   const endsAt = body.meeting_ends_at ? new Date(String(body.meeting_ends_at)).toISOString() : (body.ends_at ? new Date(String(body.ends_at)).toISOString() : null);
   if (provider !== "zoom" && provider !== "google_meet") {
     // No provider requested; keep existing meeting if any
-    const existing = unwrap(await db.from("courses_livemeeting").select("*").eq("lesson_id", lesson.id).maybeSingle()) as Row | null;
-    return existing as LiveMeeting | null;
+    const existing = unwrap(await db.from("courses_livemeeting").select(PARTICIPANT_MEETING_COLUMNS).eq("lesson_id", lesson.id).maybeSingle()) as Row | null;
+    return existing;
   }
-  const settings = await siteSettings(db);
   const topic = text(body.title ?? lesson.title, 240) || "جلسة مباشرة";
-  let meeting: LiveMeeting | null = null;
-  try {
-    meeting = provider === "zoom"
-      ? await createZoomMeeting(settings, { topic, startsAt, endsAt })
-      : await createGoogleMeetMeeting(settings, { topic, startsAt, endsAt });
-  } catch (error) {
-    console.error("[lms-api] live meeting provisioning failed", error);
-    throw error instanceof HttpError ? error : new HttpError(502, "تعذّر إنشاء الاجتماع المباشر.");
-  }
+  // Google Meet provisioning remains unavailable. Preserve the existing pending record.
+  const meeting = provider === "zoom" ? await createZoomMeeting({ topic, startsAt, endsAt }, secret) : null;
   if (!meeting) {
     // Credentials not configured yet: store requested provider/times without URL so UI shows pending state.
-    const pending: LiveMeeting = { lesson_id: String(lesson.id), provider, meeting_url: "", starts_at: startsAt, ends_at: endsAt };
-    const saved = unwrap(await db.from("courses_livemeeting").upsert({ ...pending, updated_at: new Date().toISOString() }, { onConflict: "lesson_id" }).select("*").single()) as Row;
-    return saved as LiveMeeting;
+    const pending = { lesson_id: String(lesson.id), provider, meeting_url: "", starts_at: startsAt, ends_at: endsAt };
+    const saved = unwrap(await db.from("courses_livemeeting").upsert({ ...pending, updated_at: new Date().toISOString() }, { onConflict: "lesson_id" }).select(PARTICIPANT_MEETING_COLUMNS).single()) as Row;
+    return saved;
   }
   meeting.lesson_id = String(lesson.id);
-  const saved = unwrap(await db.from("courses_livemeeting").upsert({ ...meeting, updated_at: new Date().toISOString() }, { onConflict: "lesson_id" }).select("*").single()) as Row;
-  return saved as LiveMeeting;
+  const saved = unwrap(await db.from("courses_livemeeting").upsert({ ...meeting, updated_at: new Date().toISOString() }, { onConflict: "lesson_id" }).select(PARTICIPANT_MEETING_COLUMNS).single()) as Row;
+  return saved;
 }
 
 async function meetingsByLessonIds(db: DatabaseClient, lessonIds: string[]): Promise<Map<string, Row>> {
   if (!lessonIds.length) return new Map();
-  const rows = unwrap(await db.from("courses_livemeeting").select("*").in("lesson_id", lessonIds)) as Row[];
+  const rows = unwrap(await db.from("courses_livemeeting").select(PARTICIPANT_MEETING_COLUMNS).in("lesson_id", lessonIds)) as Row[];
   return new Map(rows.map((row) => [String(row.lesson_id), row]));
 }
 
@@ -1355,7 +1283,7 @@ async function mutateContent(
       };
       const created = unwrap(await db.from("courses_lesson").insert(row).select("*").single()) as Row;
       let meeting: Row | null = null;
-      try { meeting = (await provisionLiveMeeting(db, created, body)) as Row | null; } catch (e) { console.error("[lms-api] provisionLiveMeeting failed", e); }
+      try { meeting = await provisionLiveMeeting(db, created, body); } catch { console.error("[lms-api] provisionLiveMeeting failed"); }
       await audit(db, context, requestIdValue, "lesson.created", "lesson", String(created.id), String(course.organization_id));
       return jsonResponse(request, lessonOutput({ ...created, live_meeting: meeting || null }), 201);
     }
@@ -1370,8 +1298,8 @@ async function mutateContent(
         const updated = unwrap(await db.from("courses_lesson").update({ ...lessonPayload({ ...lesson, ...body }), updated_at: new Date().toISOString() })
           .eq("id", id).select("*").single()) as Row;
         let meeting: Row | null = null;
-        try { meeting = (await provisionLiveMeeting(db, updated, body)) as Row | null; } catch (e) { console.error("[lms-api] provisionLiveMeeting failed", e); }
-        if (!meeting) meeting = unwrap(await db.from("courses_livemeeting").select("*").eq("lesson_id", id).maybeSingle()) as Row | null;
+        try { meeting = await provisionLiveMeeting(db, updated, body); } catch { console.error("[lms-api] provisionLiveMeeting failed"); }
+        if (!meeting) meeting = unwrap(await db.from("courses_livemeeting").select(PARTICIPANT_MEETING_COLUMNS).eq("lesson_id", id).maybeSingle()) as Row | null;
         await audit(db, context, requestIdValue, "lesson.updated", "lesson", id, String(course.organization_id));
         return jsonResponse(request, lessonOutput({ ...updated, live_meeting: meeting || null }));
       }

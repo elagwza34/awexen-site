@@ -47,3 +47,7 @@ The GitHub API returned no names under the repository's `production` environment
 The browser project URL and publishable key come from `frontend/.env.production`. A successful calculator configuration call proves that its signing-key branch and database access are operational. Successful LMS readiness proves the Edge runtime's project URL and server key can read its organization table. Provider configuration remains unverified for SMTP, Hostinger Mail, OpenRouter, web push VAPID, Zoom, and Google Meet. Verify the names in Supabase Edge Function Secrets without exporting values, then test delivery with staging accounts. A read-only production inventory does not prove provider credentials.
 
 **Open** — GitHub production credentials, an executed managed deployment and rollback, authenticated LMS smoke tests, and provider configuration checks. The workflow changes are local.
+
+## Production database follow-up
+
+After explicit approval, Supabase Cron and the exact SQL from `202611270001` and `202611270002` were applied together through the Supabase Management connector. The combined history entry is named `approved_202611270001_202611270002_lms_and_telemetry`. Both RPCs and the active telemetry retention job were verified. Direct anonymous telemetry writes and direct authenticated instructor writes remain blocked. The connected tools did not independently expose backup status. Do not replay the two source migrations through a broad pending-migration push. No Edge Function or frontend release was triggered by this operation.
