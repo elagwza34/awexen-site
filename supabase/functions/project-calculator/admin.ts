@@ -1,5 +1,6 @@
 import { hasStaffPermissions } from "../_shared/staff-access.ts";
 import { validateConfig } from "../_shared/calculator/engine.ts";
+import { requiredStructureActions } from "../_shared/calculator/structure-access.ts";
 import { ApiError, currentVersion, object, readUuid, sqlError, type Database, type JsonObject } from "./common.ts";
 
 const leadStatuses = new Set(["new","contacted","qualified","proposal_sent","negotiation","accepted","rejected","closed"]);
@@ -78,16 +79,31 @@ export async function handleAdmin(db: Database, request: Request, action: string
   if (config && (!config.settings || ["projects","sections","questions","rules"].some((key) => !Array.isArray(config[key])))) {
     throw new ApiError(400, "invalid_draft", "Draft is missing its settings, projects, sections, questions, or rules.");
   }
-  if (action === "admin-publish") {
+  const version = action === "admin-restore" ? readUuid(body.versionId) : null;
+  if (config || version || action === "admin-publish") {
     const { data, error } = await db.from("calculator_draft").select("config,revision").single();
     if (error) sqlError(error);
     if (data.revision !== revision) throw new ApiError(409, "stale_draft", "The draft changed. Reload it before publishing.");
-    const errors = validateConfig(data.config);
-    if (errors.length) throw new ApiError(422, "invalid_configuration", "Fix the configuration before publishing.", errors);
+    if (action === "admin-publish") {
+      const errors = validateConfig(data.config);
+      if (errors.length) throw new ApiError(422, "invalid_configuration", "Fix the configuration before publishing.", errors);
+    } else {
+      let target: unknown = config;
+      if (version) {
+        const stored = await db.from("calculator_versions").select("config").eq("id", version).maybeSingle();
+        if (stored.error) sqlError(stored.error);
+        if (!stored.data) throw new ApiError(404, "version_not_found", "Calculator version was not found.");
+        target = stored.data.config;
+      }
+      const structureActions = requiredStructureActions(data.config, target);
+      if (structureActions.length && !(await hasStaffPermissions(authorization, "calculator", [...permissions, ...structureActions]))) {
+        throw new ApiError(403, "permission_denied", "Calculator structure permission required.");
+      }
+    }
   }
   const result = await db.rpc("calculator_change_draft", {
     p_action: action.slice(6), p_revision: revision, p_actor: auth.data.user.id,
-    p_config: config, p_version: action === "admin-restore" ? readUuid(body.versionId) : null,
+    p_config: config, p_version: version,
   });
   if (result.error) sqlError(result.error);
   return { draft: result.data };

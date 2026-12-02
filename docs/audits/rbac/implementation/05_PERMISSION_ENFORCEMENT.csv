@@ -4,10 +4,10 @@ analytics,view,unimplemented,Registry and editor only. Existing application auth
 analytics,export,non_applicable,Analytics report loader is disconnected and the existing panel exposes no export action.
 monitoring,view,implemented,"Dashboard route and navigation, client-events GET, service-only telemetry table"
 monitoring,manage,non_applicable,Monitoring GET reads aggregated telemetry; refresh repeats GET and no administrative mutation is present.
-messages,view,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
-messages,edit,unimplemented,"Current Messages InboxManager receives no status options, and there is no migrated edit operation."
-messages,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
-messages,view_sensitive,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+messages,view,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
+messages,edit,non_applicable,Messages mounts InboxManager without status options; inbox migration deliberately provides no contact_messages UPDATE operation.
+messages,delete,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
+messages,view_sensitive,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
 support,view,implemented,"Dashboard and scoped agent RPCs; independent listing, reply and status fixtures."
 support,create,implemented,"Dashboard and scoped agent RPCs; independent listing, reply and status fixtures."
 support,edit,implemented,"Dashboard and scoped agent RPCs; independent listing, reply and status fixtures."
@@ -20,11 +20,11 @@ quotes,export,implemented,"Dashboard and direct Data API boundaries, dedicated p
 quotes,view_sensitive,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
 quotes,view_financial,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
 calculator,view,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
-calculator,create,unimplemented,Registry and editor only. Existing application authorization remains.
+calculator,create,partial,Draft save/restore checks structural grants against a revision-checked snapshot. Shared save controls and structure tests pass; per-item controls and authenticated Edge verification remain.
 calculator,edit,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
-calculator,delete,unimplemented,Registry and editor only. Existing application authorization remains.
+calculator,delete,partial,Draft save/restore checks structural grants against a revision-checked snapshot. Shared save controls and structure tests pass; per-item controls and authenticated Edge verification remain.
 calculator,publish,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
-calculator,export,unimplemented,Registry and editor only. Existing application authorization remains.
+calculator,export,non_applicable,Calculator admin record views have no export operation. Customer quotation PDF is a separate token-scoped public operation.
 calculator,manage,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
 calculator,view_sensitive,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
 calculator,view_financial,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
@@ -34,14 +34,14 @@ offers,edit,implemented,"Dashboard controls, restrictive Data API policies and p
 offers,delete,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
 offers,publish,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
 offers,view_financial,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
-initiative,view,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+initiative,view,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
 initiative,edit,partial,Data API update policy gated; no corresponding control in existing dashboard panel.
-initiative,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
-initiative,view_sensitive,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
-newsletter,view,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+initiative,delete,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
+initiative,view_sensitive,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
+newsletter,view,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
 newsletter,edit,partial,Data API update policy gated; no corresponding control in existing dashboard panel.
-newsletter,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
-newsletter,view_sensitive,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+newsletter,delete,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
+newsletter,view_sensitive,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
 clients,view,implemented,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
 clients,create,implemented,Client creation RLS and intake-source guard with source read permission and existence checks exercised in CRM fixtures.
 clients,edit,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
@@ -83,10 +83,10 @@ knowledge,create,implemented,"Dashboard, restrictive table RLS and independent r
 knowledge,edit,implemented,"Dashboard, restrictive table RLS and independent record permissions exercised in knowledge-permissions.sql. Published answers remain public."
 knowledge,delete,implemented,"Dashboard, restrictive table RLS and independent record permissions exercised in knowledge-permissions.sql. Published answers remain public."
 knowledge,manage,partial,"PDF UI, Edge grant, scoped file policies and synthetic Storage authorization tested. Real PDF extraction and managed Storage transport pending."
-inquiries,view,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
-inquiries,edit,partial,Status control and Data API update gated; dedicated action fixture coverage incomplete.
-inquiries,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
-inquiries,view_sensitive,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+inquiries,view,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
+inquiries,edit,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
+inquiries,delete,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
+inquiries,view_sensitive,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
 pricing,view,implemented,Staff dashboard RPC and public terms compatibility verified by pricing-read-permissions.sql.
 pricing,edit,implemented,"Dashboard form, guarded update RPC, direct browser table writes revoked"
 pricing,view_financial,non_applicable,Existing installment terms are deliberately public and no private financial projection was found.

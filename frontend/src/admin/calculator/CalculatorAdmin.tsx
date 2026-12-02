@@ -6,6 +6,7 @@ import { CalculatorOverview } from "./CalculatorOverview";
 import { CalculatorRecords, type RecordView } from "./CalculatorRecords";
 import { CalculatorCurrencyProvider } from "./Fields";
 import { validateDraft, type Config } from "./model";
+import { requiredStructureActions } from "../../../../supabase/functions/_shared/calculator/structure-access";
 
 type Version = { id: string; status: "published" | "archived"; created_at: string; published_at?: string | null };
 type State = { draft: { config: Config; revision: string; updated_at?: string }; versions: Version[] };
@@ -34,6 +35,8 @@ export default function CalculatorAdmin({ permissions }: { permissions: Readonly
   const [message, setMessage] = useState("");
   const { confirm, confirmDialog } = useConfirmDialog();
   const dirty = Boolean(server && config && JSON.stringify(config) !== JSON.stringify(server.draft.config));
+  const canSaveDraft = canEdit && (!server || !config || requiredStructureActions(server.draft.config, config)
+    .every((action) => permissions.has(`calculator.${action}`)));
   const issues = useMemo(() => config ? validateDraft(config) : [], [config]);
 
   async function load() {
@@ -62,12 +65,12 @@ export default function CalculatorAdmin({ permissions }: { permissions: Readonly
   }
 
   function saveDraft() {
-    if (!server || !config || !canEdit) return;
+    if (!server || !config || !canSaveDraft) return;
     void run(() => calculatorAdminRequest("admin-save", { revision: server.draft.revision, config }), "تم حفظ المسودة. لن يراها الزوار حتى تنشرها.");
   }
 
   async function publish() {
-    if (!server || !config || issues.length || busy || !canPublish || (dirty && !canEdit)) return;
+    if (!server || !config || issues.length || busy || !canPublish || (dirty && !canSaveDraft)) return;
     const changed = dirty;
     if (!await confirm({
       title: changed ? "حفظ ونشر التعديلات؟" : "نشر المسودة؟",
@@ -119,8 +122,8 @@ export default function CalculatorAdmin({ permissions }: { permissions: Readonly
       <div className="min-w-0"><h2 className="text-xl font-bold">حاسبة التكلفة</h2><p className="text-sm">{status}</p></div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="admin-button-secondary" disabled={busy} onClick={() => void refresh()}>تحديث</button>
-        {canEdit && <button type="button" className="admin-button-secondary" disabled={!dirty || busy} onClick={saveDraft}>حفظ المسودة</button>}
-        {canPublish && <button type="button" className="admin-button-primary" disabled={!server || !config || busy || issues.length > 0 || (dirty && !canEdit)} onClick={() => void publish()}>
+        {canEdit && <button type="button" className="admin-button-secondary" disabled={!dirty || busy || !canSaveDraft} onClick={saveDraft}>حفظ المسودة</button>}
+        {canPublish && <button type="button" className="admin-button-primary" disabled={!server || !config || busy || issues.length > 0 || (dirty && !canSaveDraft)} onClick={() => void publish()}>
           {dirty ? "حفظ ونشر" : "نشر المسودة"}
         </button>}
       </div>
@@ -140,8 +143,8 @@ export default function CalculatorAdmin({ permissions }: { permissions: Readonly
     {config && server && <fieldset disabled={busy} className="grid min-w-0 gap-4 border-0 p-0">
       {view === "overview" && <CalculatorOverview config={config} published={published} draftRevision={server.draft.revision}
         draftUpdatedAt={server.draft.updated_at} dirty={dirty} busy={busy} issues={issues}
-        onGo={(next) => setView(next)} onSave={canEdit ? saveDraft : undefined}
-        onPublish={canPublish && (!dirty || canEdit) ? () => void publish() : undefined} />}
+        onGo={(next) => setView(next)} onSave={canSaveDraft ? saveDraft : undefined}
+        onPublish={canPublish && (!dirty || canSaveDraft) ? () => void publish() : undefined} />}
       {view === "versions" && <div className="grid gap-2">
         <h3 className="font-bold">سجل النشر</h3>
         <p className="text-sm text-white/50">كل مرة تنشر فيها تُحفظ نسخة يمكنك استعادتها لاحقًا إن حدث خطأ.</p>
