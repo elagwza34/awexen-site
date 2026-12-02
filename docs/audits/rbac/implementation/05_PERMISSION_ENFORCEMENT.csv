@@ -43,10 +43,10 @@ newsletter,edit,partial,Data API update policy gated; no corresponding control i
 newsletter,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
 newsletter,view_sensitive,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
 clients,view,implemented,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
-clients,create,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
+clients,create,implemented,Client creation RLS and intake-source guard with source read permission and existence checks exercised in CRM fixtures.
 clients,edit,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
 clients,delete,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
-clients,export,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
+clients,export,implemented,Protected CRM CSV and invoice print RPCs; finance and export permission combinations covered by fixtures.
 clients,manage,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
 clients,view_sensitive,implemented,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
 clients,view_financial,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."

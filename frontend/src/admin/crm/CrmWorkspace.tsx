@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArrowRight, Check, Download, Edit3, Loader2, Mail, MessageCircle, Phone, Plus, Printer, RefreshCw, Search, Users } from 'lucide-react';
 import { useConfirmDialog } from '../../components/ConfirmDialog';
-import { loadCrm, loadCrmExport, removePayment, saveRecord } from './api';
+import { loadCrm, loadCrmExport, loadInvoicePrint, removePayment, saveRecord } from './api';
 import CrmEditor, { type EditorKind, type EditorState } from './CrmEditor';
 import { activityKinds, clientStages, dateLabel, dealStages, exportCsv, isOverdue, labelFor, money, paidFor, paymentMethods, priorities, summarize, today, type Client, type CrmData, type Deal, type Invoice, type Task } from './model';
 import { printInvoice } from './printInvoice';
@@ -86,11 +86,24 @@ export default function CrmWorkspace({permissions,userId}: {permissions:Readonly
     const next=event.target.value;if(next==='lost'){openEditor('deal',{...deal,stage:'lost',probability:0},deal.client_id);return;}
     void run(()=>mutate('crm_deals',{stage:next,probability:dealStages.find(s=>s[0]===next)?.[2] ?? 10},deal.id));
   }}>{dealStages.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label></article>;
+  const printAuthorizedInvoice = async (invoiceId: string) => {
+    if (!canExport || !canReadFinance) return;
+    const popup = window.open('', '_blank', 'width=900,height=800');
+    if (!popup) { setError('Allow popups to print the invoice.'); return; }
+    popup.opener = null;
+    try {
+      const printable = await loadInvoicePrint(invoiceId);
+      printInvoice(popup, printable.invoice, printable.client, printable.payments);
+    } catch (error) {
+      popup.close();
+      setError(error instanceof Error ? error.message : 'Invoice export failed.');
+    }
+  };
   const invoiceCard=(invoice:Invoice)=>{
     const paid=data.payments.filter(p=>p.invoice_id===invoice.id).reduce((sum,p)=>sum+Number(p.amount),0);
     const overdue=invoice.status==='issued' && invoice.due_on<today() && paid<invoice.total;
     return <article className="crm-card" key={invoice.id}><div className="crm-card-heading"><div><h3>AWX-{invoice.invoice_number}</h3><button className="crm-text-button" type="button" onClick={()=>openClient(invoice.client_id)}>{clientName(invoice.client_id)}</button></div><span className={`crm-badge ${overdue?'crm-danger':''}`}>{invoice.status==='draft'?'مسودة':invoice.status==='cancelled'?'ملغاة':paid>=invoice.total?'مدفوعة':overdue?'متأخرة':paid>0?'مدفوعة جزئيًا':'صادرة'}</span></div><strong className="crm-amount">{money(invoice.total)}</strong><div className="crm-meta"><span>استحقاق {dateLabel(invoice.due_on)}</span><span>مدفوع {money(paid)}</span><span>متبقٍ {money(Math.max(0,invoice.total-paid))}</span></div><div className="crm-actions">
-      <button type="button" className="admin-button-secondary" onClick={()=>{try{printInvoice(invoice,clientById.get(invoice.client_id)!,data.payments);}catch(e){setError((e as Error).message);}}}><Printer className="h-4 w-4"/>طباعة / PDF</button>
+      {canExport && canReadFinance && <button type="button" className="admin-button-secondary" onClick={()=>void printAuthorizedInvoice(invoice.id)}><Printer className="h-4 w-4"/>PDF</button>}
       {canManageFinance && canEdit && invoice.status==='draft' && <><button type="button" className="admin-button-secondary" disabled={!canWrite('invoice',true)} onClick={()=>openEditor('invoice',invoice,invoice.client_id)}>تعديل</button><button type="button" disabled={busy} className="admin-button-primary" onClick={()=>void (async()=>{if(await confirm({title:'إصدار الفاتورة؟',description:'بعد الإصدار لن يمكن تعديل البنود أو القيمة. يمكنك طباعة الفاتورة أو تسجيل دفعاتها.',confirmLabel:'إصدار'})) await run(()=>mutate('crm_invoices',{status:'issued'},invoice.id));})()}>إصدار</button></>}
       {canManageFinance && canCreate && invoice.status==='issued' && <button type="button" className="admin-button-secondary" onClick={()=>setEditor({kind:'payment',clientId:invoice.client_id,values:{deal_id:invoice.deal_id,invoice_id:invoice.id,amount:Math.max(0,invoice.total-paid)}})}>تسجيل دفعة</button>}
       {canManageFinance && canEdit && invoice.status!=='cancelled' && paid===0 && <button type="button" disabled={busy} className="crm-text-button" onClick={()=>void (async()=>{if(await confirm({title:'إلغاء الفاتورة؟',description:'سيبقى سجل الفاتورة محفوظًا بحالة ملغاة.',tone:'danger'})) await run(()=>mutate('crm_invoices',{status:'cancelled'},invoice.id));})()}>إلغاء الفاتورة</button>}
@@ -133,7 +146,7 @@ export default function CrmWorkspace({permissions,userId}: {permissions:Readonly
         {tab==='pipeline' && <><div className="crm-section-heading"><p className="text-sm text-white/55">حدّث مرحلة الصفقة من بطاقتها؛ تُحفظ التغييرات في سجل العميل.</p><button className="admin-button-primary" type="button" disabled={!canWrite('deal',false)} onClick={()=>openEditor('deal')}>صفقة جديدة</button></div><select className="admin-input lg:hidden" aria-label="عرض مرحلة المبيعات" value={pipelineStage} onChange={e=>setPipelineStage(e.target.value)}>{dealStages.map(([value,label])=><option value={value} key={value}>{label}</option>)}</select><div className="crm-pipeline">{dealStages.map(([key,label])=>{const deals=filteredDeals.filter(d=>d.stage===key);return <section className={`crm-pipeline-column ${pipelineStage===key?'':'hidden lg:block'}`} key={key}><div className="crm-section-heading"><h3>{label} <span className="crm-badge">{deals.length}</span></h3><small>{money(deals.reduce((sum,d)=>sum+Number(d.value),0))}</small></div><div className="space-y-3">{deals.map(dealCard)}{!deals.length && <Empty>لا توجد صفقات</Empty>}</div></section>;})}</div></>}
         {tab==='tasks' && <><div className="crm-section-heading"><div className="crm-tabs">{[['open','مفتوحة'],['today','اليوم'],['overdue','متأخرة'],['done','مكتملة'],['all','الكل']].map(([key,label])=><button key={key} type="button" className={taskFilter===key?'is-active':''} onClick={()=>setTaskFilter(key)}>{label}</button>)}</div><button className="admin-button-primary" type="button" disabled={!canWrite('task',false)} onClick={()=>openEditor('task')}>مهمة جديدة</button></div><div className="crm-card-grid">{filteredTasks.map(taskCard)}</div>{!filteredTasks.length && <Empty>لا توجد مهام في هذا العرض.</Empty>}</>}
         {tab==='invoices' && <><div className="crm-section-heading"><h3>الفواتير والتحصيل — بالجنيه المصري</h3>{canManageFinance && canCreate && <button className="admin-button-primary" type="button" disabled={!canWrite('invoice',false)} onClick={()=>openEditor('invoice')}>فاتورة جديدة</button>}</div><div className="crm-stats"><Stat label="الصفقات المكتسبة" value={money(stats.won)}/><Stat label="محصل من العملاء" value={money(stats.paid)}/><Stat label="متبقي الصفقات المكتسبة" value={money(stats.outstanding)}/><Stat label="فواتير متأخرة" value={data.invoices.filter(i=>i.status==='issued' && i.due_on<today() && data.payments.filter(p=>p.invoice_id===i.id).reduce((sum,p)=>sum+Number(p.amount),0)<i.total).length}/></div><div className="crm-card-grid">{data.invoices.map(invoiceCard)}</div>{!data.invoices.length && <Empty>أنشئ صفقة، ثم أضف فاتورتها. تظهر المدفوعات السابقة داخل ملف العميل.</Empty>}</>}
-        {tab==='intake' && <CrmIntake clients={data.clients} onConverted={async(id)=>{await refresh();openClient(id);}}/>}
+        {tab==='intake' && <CrmIntake clients={data.clients} permissions={permissions} userId={userId} onConverted={async(id)=>{await refresh();openClient(id);}}/>}
         {tab==='reports' && (()=>{
           const deals=data.deals.filter(d=>(!reportFrom || d.created_at.slice(0,10)>=reportFrom) && (!reportTo || d.created_at.slice(0,10)<=reportTo));
           const payments=data.payments.filter(p=>(!reportFrom || p.paid_on>=reportFrom) && (!reportTo || p.paid_on<=reportTo));

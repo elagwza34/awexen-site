@@ -33,6 +33,18 @@ export async function loadCrmExport<T>(kind: "clients" | "deals"): Promise<T[]> 
     if (!result.data || result.data.length < 500) return rows;
   }
 }
+
+export async function loadInvoicePrint(invoiceId: string): Promise<{
+  invoice: CrmData["invoices"][number];
+  client: CrmData["clients"][number];
+  payments: CrmData["payments"];
+}> {
+  if (!supabase) throw new Error("Supabase unavailable");
+  const { data, error } = await supabase.rpc("awexen_crm_print_invoice", { invoice_id: invoiceId });
+  if (error) throw error;
+  if (!data) throw new Error("Invoice unavailable");
+  return data;
+}
 export async function saveRecord(table: string, values: Record<string,unknown>, id?: string) {
   if(!supabase) throw new Error('اتصال قاعدة البيانات غير مهيأ.');
   const query = id ? supabase.from(table).update(values).eq('id',id) : supabase.from(table).insert(values);
