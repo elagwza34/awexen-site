@@ -17,9 +17,9 @@ quotes,export,implemented,"Dashboard and direct Data API boundaries, dedicated p
 quotes,view_sensitive,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
 quotes,view_financial,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
 calculator,view,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
-calculator,create,partial,Draft save/restore checks structural grants against a revision-checked snapshot. Shared save controls and structure tests pass; per-item controls and authenticated Edge verification remain.
+calculator,create,partial,Draft save/restore checks structural grants against a revision-checked snapshot. Separate add or remove controls and a guarded draft editor use the same structure checks as save. Authenticated Edge integration verification remains.
 calculator,edit,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
-calculator,delete,partial,Draft save/restore checks structural grants against a revision-checked snapshot. Shared save controls and structure tests pass; per-item controls and authenticated Edge verification remain.
+calculator,delete,partial,Draft save/restore checks structural grants against a revision-checked snapshot. Separate add or remove controls and a guarded draft editor use the same structure checks as save. Authenticated Edge integration verification remains.
 calculator,publish,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
 calculator,manage,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
 calculator,view_sensitive,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
@@ -31,11 +31,11 @@ offers,delete,implemented,"Dashboard controls, restrictive Data API policies and
 offers,publish,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
 offers,view_financial,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
 initiative,view,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
-initiative,edit,partial,Data API update policy gated; no corresponding control in existing dashboard panel.
+initiative,edit,implemented,"Status selector requires initiative.edit. Existing restrictive RLS denies read-only updates and permits granted status changes in shared-inbox-actions.sql."
 initiative,delete,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
 initiative,view_sensitive,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
 newsletter,view,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
-newsletter,edit,partial,Data API update policy gated; no corresponding control in existing dashboard panel.
+newsletter,edit,implemented,"Subscription status selector requires newsletter.edit. Existing restrictive RLS denies read-only updates and permits granted status changes in shared-inbox-actions.sql."
 newsletter,delete,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
 newsletter,view_sensitive,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
 clients,view,implemented,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
@@ -85,17 +85,17 @@ inquiries,delete,implemented,"Dashboard and trusted inbox enforcement verified i
 inquiries,view_sensitive,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
 pricing,view,implemented,Staff dashboard RPC and public terms compatibility verified by pricing-read-permissions.sql.
 pricing,edit,implemented,"Dashboard form, guarded update RPC, direct browser table writes revoked"
-users,view,unimplemented,Registry and editor only. Existing application authorization remains.
+users,view,implemented,"Users navigation and directory RPC require view and sensitive read for delegated administrators. Direct profile reads are limited to self and owner. SQL fixtures cover directory denial and eligibility."
 users,create,partial,"Active owner or admin with explicit create grant. Shared invitation form, Edge Auth identity binding, server-only registration and no automatic elevation. PostgreSQL and Deno fixtures pass. Hosted profile bootstrap and SMTP pending."
-users,edit,unimplemented,Registry and editor only. Existing application authorization remains.
-users,manage,unimplemented,Registry and editor only. Existing application authorization remains.
-users,view_sensitive,unimplemented,Registry and editor only. Existing application authorization remains.
-users,assign_role,unimplemented,Registry and editor only. Existing application authorization remains.
-users,assign_permission,unimplemented,Registry and editor only. Existing application authorization remains.
-users,suspend,unimplemented,Registry and editor only. Existing application authorization remains.
-users,reset_password,partial,Owner session and action checked in UI and Edge. Positive grant and restricted actor checked in employee fixture. Managed Auth and SMTP still pending.
-users,revoke_sessions,unimplemented,Registry and editor only. Existing application authorization remains.
-users,view_audit,unimplemented,Registry and editor only. Existing application authorization remains.
+users,edit,implemented,"Profile editing checks users.edit and an eligible scoped target. SQL fixtures exercise granted edit and ungranted, self and owner denial."
+users,manage,implemented,"Custom role create, edit and delete require users.manage. Delegate-owned unassigned roles only, permission scope checks, and assigned-role escalation denial tested."
+users,view_sensitive,implemented,"The scoped directory requires sensitive read in addition to view. Restrictive profile policy and narrow CRM assignment projection avoid cross-module profile disclosure."
+users,assign_role,implemented,"Assignment requires users.assign_role, applies role scope, and protects all system roles from delegated mutation. Synthetic roles and protected system-role denial tested."
+users,assign_permission,implemented,"Owner-defined delegation scope is independent of possession. Atomic overrides and live Allow/Deny/Inherit, self/owner denial and concurrent scope changes tested."
+users,suspend,implemented,"Delegated status changes require users.suspend and an eligible managed target. SQL exercises denial without a grant, suspension, reactivation and stale session denial."
+users,reset_password,partial,"Delegated recovery requires users.reset_password and sensitive read. Scoped recovery RPC, audit and positive/negative Edge transport fixtures pass. Hosted SMTP and password setup pending."
+users,revoke_sessions,implemented,"Delegated revocation requires users.revoke_sessions and an eligible target. SQL exercises denial without a grant and persistent cutoff after reactivation."
+users,view_audit,implemented,"Explicit audit grant gates UI and scoped directory history. Positive and negative SQL checks verify confidentiality."
 settings,view,implemented,"Administrative read/write RPCs; tracking controls, direct write removal and public projection verified locally."
 settings,edit,implemented,"Administrative read/write RPCs; tracking controls, direct write removal and public projection verified locally."
 settings,manage,implemented,"Administrative read/write RPCs; tracking controls, direct write removal and public projection verified locally."

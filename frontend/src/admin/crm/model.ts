@@ -19,7 +19,7 @@ export type Payment = { id: string; client_id: string; deal_id: string; invoice_
 export type InvoiceItem = { description: string; quantity: number; unit_price: number };
 export type Invoice = { id: string; invoice_number: number; client_id: string; deal_id: string; issued_on: string; due_on: string; status: string; items: InvoiceItem[]; tax_rate: number; subtotal: number; total: number; notes: string };
 export type Contact = { id: string; client_id: string; name: string; job_title: string; phone: string; email: string };
-export type Member = { user_id: string; full_name: string; email: string; role: string; is_active: boolean };
+export type Member = { user_id: string; full_name: string };
 export type CrmData = { clients: Client[]; deals: Deal[]; tasks: Task[]; activities: Activity[]; payments: Payment[]; contacts: Contact[]; members: Member[]; invoices: Invoice[] };
 
 export const clientStages = [

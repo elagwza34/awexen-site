@@ -12,14 +12,25 @@ export async function fetchRows<T>(table: string, order = 'created_at'): Promise
   }
 }
 export async function loadCrm(): Promise<CrmData> {
+  if (!supabase) throw new Error("Supabase unavailable");
+  const client = supabase;
+  const loadMembers = async (): Promise<CrmData["members"]> => {
+    const members: CrmData["members"] = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await client.rpc("awexen_crm_assignment_members").order("user_id").range(offset, offset + 499);
+      if (error) throw error;
+      members.push(...(data ?? []));
+      if (!data || data.length < 500) return members;
+    }
+  };
   const [clients,deals,tasks,activities,payments,contacts,members,invoices] = await Promise.all([
     fetchRows<CrmData['clients'][number]>('awexen_crm_client_directory'), fetchRows<CrmData['deals'][number]>('crm_deals'),
     fetchRows<CrmData['tasks'][number]>('crm_tasks'), fetchRows<CrmData['activities'][number]>('crm_activities'),
     fetchRows<CrmData['payments'][number]>('crm_payments'), fetchRows<CrmData['contacts'][number]>('crm_contacts'),
-    fetchRows<CrmData['members'][number]>('profiles'),
+    loadMembers(),
     fetchRows<CrmData['invoices'][number]>('crm_invoices'),
   ]);
-  return {clients,deals,tasks,activities,payments,contacts,invoices,members:members.filter(m=>m.is_active && ['owner','admin','support'].includes(m.role))};
+  return {clients,deals,tasks,activities,payments,contacts,invoices,members};
 }
 
 export async function loadCrmExport<T>(kind: "clients" | "deals"): Promise<T[]> {

@@ -21,6 +21,7 @@ type Props = {
   description: string;
   fields: InboxField[];
   statusOptions?: FieldOption[];
+  statusField?: "status" | "is_active";
   /** العمود اللي بيظهر كعنوان في السطر المختصر. */
   titleKey?: string;
   /** الحقول اللي بتظهر في السطر المختصر قبل ما تفتح التفاصيل. */
@@ -41,7 +42,7 @@ function FieldValue({ field, value }: { field: InboxField; value: unknown }) {
   return <span className="whitespace-pre-wrap break-words">{text}</span>;
 }
 
-export default function InboxManager({ table, title, description, fields, statusOptions, titleKey = "name", previewKeys, dateKey = "created_at", titleFallbackKey, canDelete = false, canEdit = true }: Props) {
+export default function InboxManager({ table, title, description, fields, statusOptions, statusField = "status", titleKey = "name", previewKeys, dateKey = "created_at", titleFallbackKey, canDelete = false, canEdit = false }: Props) {
   const { confirm, confirmDialog } = useConfirmDialog();
   const [rows, setRows] = useState<AdminRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,15 +91,15 @@ export default function InboxManager({ table, title, description, fields, status
   const filteredRows = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("ar");
     return rows.filter((row) => {
-      if (statusOptions && statusFilter && String(row.status ?? "new") !== statusFilter) return false;
+      if (statusOptions && statusFilter && String(row[statusField] ?? "new") !== statusFilter) return false;
       if (!query) return true;
-      const statusText = statusLabels.get(String(row.status ?? "")) ?? "";
+      const statusText = statusLabels.get(String(row[statusField] ?? "")) ?? "";
       return `${statusText} ${Object.entries(row)
         .filter(([key]) => key !== "id")
         .map(([, value]) => value === null || value === undefined ? "" : typeof value === "object" ? JSON.stringify(value) : String(value))
         .join(" ")}`.toLocaleLowerCase("ar").includes(query);
     });
-  }, [rows, search, statusFilter, statusOptions, statusLabels]);
+  }, [rows, search, statusFilter, statusOptions, statusField, statusLabels]);
 
   const visibleIds = filteredRows.map((row) => String(row.id));
   const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
@@ -125,10 +126,11 @@ export default function InboxManager({ table, title, description, fields, status
   const updateStatus = async (id: string | number, status: string) => {
     if (!supabase) return;
     setError(null);
-    if (!canEdit) return;
-    const { data, error: updateError } = await supabase.from(table).update({ status }).eq("id", id).select("id").maybeSingle();
+    if (!canEdit || !statusLabels.has(status)) return;
+    const update = { [statusField]: statusField === "is_active" ? status === "true" : status };
+    const { data, error: updateError } = await supabase.from(table).update(update).eq("id", id).select("id").maybeSingle();
     if (updateError || !data) setError(updateError?.message ?? "لم يتم تحديث السجل. تحقق من صلاحية التعديل.");
-    else setRows((current) => current.map((row) => row.id === id ? { ...row, status } : row));
+    else setRows((current) => current.map((row) => row.id === id ? { ...row, ...update } : row));
   };
 
   const rowLabel = (row: AdminRow) => String(
@@ -313,7 +315,7 @@ export default function InboxManager({ table, title, description, fields, status
 
               {canEdit && statusOptions && row.id !== undefined && row.id !== null && !isOpen && (
                 <select
-                  value={String(row.status ?? "new")}
+                  value={String(row[statusField] ?? "new")}
                   onChange={(event) => void updateStatus(row.id!, event.target.value)}
                   aria-label="حالة الطلب"
                   className="mx-4 mb-4 rounded-lg border border-white/10 bg-ink-950 px-2.5 py-2 text-[10.5px] text-white/70 outline-none focus:border-brand-500"
@@ -339,7 +341,7 @@ export default function InboxManager({ table, title, description, fields, status
                       <>
                         <span className="text-[10px] font-bold text-white/40">الحالة</span>
                         <select
-                          value={String(row.status ?? "new")}
+                          value={String(row[statusField] ?? "new")}
                           onChange={(event) => void updateStatus(row.id!, event.target.value)}
                           aria-label="حالة الطلب"
                           className="rounded-lg border border-white/10 bg-ink-950 px-2.5 py-2 text-[10.5px] text-white/70 outline-none focus:border-brand-500"

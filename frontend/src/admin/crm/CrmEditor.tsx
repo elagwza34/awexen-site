@@ -48,7 +48,7 @@ export default function CrmEditor({editor,data,onClose,onSave}: Props) {
     }}>{!required && <option value="">غير محدد</option>}{required && !value(key) && <option value="">اختر...</option>}{options.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
   );
   const notes=(key='notes',label='ملاحظات')=><label className="crm-field sm:col-span-2"><span>{label}</span><textarea className="admin-input min-h-28" name={key} value={value(key)} maxLength={10000} required={key==='body'} onChange={e=>change(key,e.target.value)}/></label>;
-  const memberOptions=data.members.map(m=>[m.user_id,m.full_name || m.email] as const);
+  const memberOptions=data.members.map(m=>[m.user_id,m.full_name || m.user_id] as const);
   const memberSelect=(key:string,label:string)=>{
     const options=[...memberOptions];
     if(value(key) && !options.some(([id])=>id===value(key))) options.push([value(key),'المسؤول الحالي']);

@@ -2,6 +2,14 @@
 
 ## Local coverage
 
+Delegated administration checkpoint coverage is **81 implemented, 20 partial, zero missing, and 14 of 22 sections complete**. Initiative and Newsletter now expose permission-gated status controls using the existing RLS paths. Calculator structural controls enforce the same create/delete checks as draft save. The verified production score stays **31/100**.
+
+The owner configures each administrator's delegation scope independently of that administrator's own permissions. Delegation applies to managed viewer accounts and excludes the Users module. Custom roles created by a delegate can be edited or deleted while unassigned. To change an assigned role, create a replacement and explicitly reassign eligible members. Existing inherited grants and overrides are checked before a delegate can modify a target, and role, override, and scope writes share transaction locks. The disposable two-session fixture confirmed that an assignment waiting on scope revocation denies the stale grant after the revocation commits.
+
+Verification passed 13 PostgreSQL fixtures plus the two-session concurrency fixture, 38 frontend unit tests, 8 Django tests, 9 Deno tests, TypeScript, Deno lint, CRM regression, and the production build. Public Playwright passed 123 tests across Chromium, Firefox and WebKit with no concurrent build writing to the preview output. The prior WebKit timeouts did not recur, though the cause of each prior timeout was not established. The dependency audit reported zero vulnerabilities.
+
+Stage migrations `202612030012` through `202612030014` with the matching frontend and employee Edge artifacts. Verify the hosted profile and CRM policies before rollout. For rollback, export delegation scopes, role ownership metadata, and audit records. Restore the previous versioned RPC definitions, remove the profile read policy and CRM assignment RPC when restoring the old frontend, then remove delegation-only database objects. Preserve accrued employee assignments and session cutoffs. No hosted resources were changed.
+
 The registry reconciliation checkpoint records **70 of 101 applicable permissions implemented locally, 22 partial, 9 unimplemented, and 12 of 22 sections complete**. The figures below describe checkpoint `8776efd`. Verified production readiness remains **31/100**.
 
 ### Analytics and registry reconciliation

@@ -37,16 +37,27 @@ do $$ begin
  end;
  update public.ai_inquiries set status='resolved';
  if found then raise exception 'Read permissions must not grant status edits'; end if;
+ update public.initiative_applications set status='reviewing' where id=126;
+ if found then raise exception 'Initiative read permissions must not grant status edits'; end if;
+ update public.newsletter_subscribers set is_active=false where id=126;
+ if found then raise exception 'Newsletter read permissions must not grant status edits'; end if;
 end $$;
 reset role;
 insert into private.awexen_employee_permissions
 select '00000000-0000-4000-8000-000000000126',module,'delete',true
 from unnest(array['messages','initiative','newsletter','inquiries']) m(module);
 insert into private.awexen_employee_permissions values ('00000000-0000-4000-8000-000000000126','inquiries','edit',true);
+insert into private.awexen_employee_permissions values
+ ('00000000-0000-4000-8000-000000000126','initiative','edit',true),
+ ('00000000-0000-4000-8000-000000000126','newsletter','edit',true);
 set local role authenticated;
 do $$ begin
  update public.ai_inquiries set status='resolved';
  if not found then raise exception 'Expected granted status edit'; end if;
+ update public.initiative_applications set status='reviewing' where id=126;
+ if not found then raise exception 'Expected granted initiative status edit'; end if;
+ update public.newsletter_subscribers set is_active=false where id=126;
+ if not found then raise exception 'Expected granted newsletter status edit'; end if;
  if public.awexen_admin_delete_records('contact_messages',array['126'])->>'deleted' <> '1'
    or public.awexen_admin_delete_records('initiative_applications',array['126'])->>'deleted' <> '1'
    or public.awexen_admin_delete_records('newsletter_subscribers',array['126'])->>'deleted' <> '1'

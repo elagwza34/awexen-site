@@ -4,7 +4,7 @@ import { calculatorAdminRequest } from "./api";
 import { editorViews, CalculatorEditors, type EditorView } from "./CalculatorEditors";
 import { CalculatorOverview } from "./CalculatorOverview";
 import { CalculatorRecords, type RecordView } from "./CalculatorRecords";
-import { CalculatorCurrencyProvider } from "./Fields";
+import { CalculatorCurrencyProvider, CalculatorStructureAccess } from "./Fields";
 import { validateDraft, type Config } from "./model";
 import { requiredStructureActions } from "../../../../supabase/functions/_shared/calculator/structure-access";
 
@@ -156,7 +156,16 @@ export default function CalculatorAdmin({ permissions }: { permissions: Readonly
       </div>}
       {isRecordView && (view === "analytics" || canReadRecords) && <CalculatorRecords key={view} view={view as RecordView} canEdit={canEdit} />}
       {editorViews.some(([key]) => key === view) && <fieldset disabled={!canEdit && view !== "preview"} className="min-w-0 border-0 p-0"><CalculatorCurrencyProvider value={{ minorUnits: config.settings.minorUnits ?? 2, currency: config.settings.currency }}>
-        <CalculatorEditors config={config} onChange={setConfig} view={view as EditorView} />
+        <CalculatorStructureAccess.Provider value={{ canCreate: permissions.has("calculator.create"), canDelete: permissions.has("calculator.delete") }}>
+          <CalculatorEditors config={config} onChange={(next) => {
+            if (requiredStructureActions(config, next).every((action) => permissions.has(`calculator.${action}`))) {
+              setError("");
+              setConfig(next);
+            } else {
+              setError("لا تملك صلاحية إضافة العناصر أو حذفها أو استعادتها.");
+            }
+          }} view={view as EditorView} />
+        </CalculatorStructureAccess.Provider>
       </CalculatorCurrencyProvider></fieldset>}
     </fieldset>}
     {confirmDialog}

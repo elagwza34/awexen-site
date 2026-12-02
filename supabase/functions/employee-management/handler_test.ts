@@ -26,6 +26,7 @@ Deno.test("employee invitations require a create grant and derive identities fro
   const fetchOriginal = globalThis.fetch;
   const calls: string[] = [];
   let canCreate = false;
+  let recoveryEmail: string | null = null;
 
   globalThis.fetch = (input, init) => {
     const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
@@ -34,6 +35,11 @@ Deno.test("employee invitations require a create grant and derive identities fro
     if (path.endsWith("/awexen_has_permission")) return Promise.resolve(Response.json(canCreate));
     if (path === "/auth/v1/user") return Promise.resolve(Response.json({ id: "verified-inviter" }));
     if (path === "/auth/v1/invite") return Promise.resolve(Response.json({ id: "auth-created-user" }));
+    if (path.endsWith("/awexen_employee_recovery_email")) return Promise.resolve(Response.json(recoveryEmail));
+    if (path === "/auth/v1/recover") {
+      assertEquals(JSON.parse(String(init?.body)).email, recoveryEmail);
+      return Promise.resolve(Response.json({}));
+    }
     if (path.endsWith("/awexen_register_invited_employee")) {
       assertEquals(new Headers(init?.headers).get("apikey"), "fixture-service");
       assertEquals(JSON.parse(String(init?.body)), {
@@ -66,6 +72,18 @@ Deno.test("employee invitations require a create grant and derive identities fro
     const permitted = await handleEmployeeRequest(request());
     assertEquals(permitted.status, 201);
     assertEquals(calls.slice(-3), ["/auth/v1/user", "/auth/v1/invite", "/rest/v1/rpc/awexen_register_invited_employee"]);
+    const resetRequest = () => new Request("http://localhost/employee-management", {
+      method: "POST",
+      headers: { authorization: "Bearer fixture-token" },
+      body: JSON.stringify({ action: "reset", employeeId: "00000000-0000-4000-8000-000000000232" }),
+    });
+    const deniedRecovery = await handleEmployeeRequest(resetRequest());
+    assertEquals(deniedRecovery.status, 403);
+    assertEquals(calls.includes("/auth/v1/recover"), false);
+    recoveryEmail = "employee@example.invalid";
+    const allowedRecovery = await handleEmployeeRequest(resetRequest());
+    assertEquals(allowedRecovery.status, 200);
+    assertEquals(calls.slice(-2), ["/rest/v1/rpc/awexen_employee_recovery_email", "/auth/v1/recover"]);
   } finally {
     globalThis.fetch = fetchOriginal;
     for (const [name, value] of previous) {

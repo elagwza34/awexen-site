@@ -55,19 +55,17 @@ export async function handleEmployeeRequest(request: Request): Promise<Response>
   }
 
   if (payload?.action === "reset") {
-    if (!(await hasStaffRole(authorization, ["owner"]))) {
-      return jsonResponse(request, { error: "Owner access required" }, 403);
-    }
     if (!(await hasStaffPermission(authorization, "users", "reset_password"))) {
       return jsonResponse(request, { error: "Employee password reset permission required" }, 403);
     }
-    const directory = await actor.rpc("awexen_rbac_directory");
-    if (directory.error) return jsonResponse(request, { error: "Employee access unavailable" }, 403);
-    const employee = (directory.data?.employees as { id: string; role: string; email: string }[] | undefined)
-      ?.find((candidate) => candidate.id === payload.employeeId);
-    if (!employee?.email || employee.role === "owner") return jsonResponse(request, { error: "Employee not found" }, 404);
+    if (typeof payload.employeeId !== "string" ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(payload.employeeId)) {
+      return jsonResponse(request, { error: "Invalid employee ID" }, 400);
+    }
+    const employee = await actor.rpc("awexen_employee_recovery_email", { employee: payload.employeeId });
+    if (employee.error || !employee.data) return jsonResponse(request, { error: "Employee access unavailable" }, 403);
     const auth = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-    const reset = await auth.auth.resetPasswordForEmail(employee.email, { redirectTo: redirect });
+    const reset = await auth.auth.resetPasswordForEmail(employee.data, { redirectTo: redirect });
     if (reset.error) return jsonResponse(request, { error: "Password setup email could not be sent" }, 409);
     return jsonResponse(request, { ok: true });
   }

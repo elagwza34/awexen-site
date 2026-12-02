@@ -93,6 +93,15 @@ const applicationStatuses = [
   { label: "مقبول", value: "accepted" }, { label: "مرفوض", value: "rejected" },
 ];
 
+const initiativeStatuses = applicationStatuses.filter(({ value }) =>
+  ["new", "reviewing", "accepted", "rejected"].includes(value)
+);
+
+const newsletterStatuses = [
+  { label: "نشط", value: "true" },
+  { label: "موقوف", value: "false" },
+];
+
 const inquiryStatuses = [
   { label: "جديد", value: "new" }, { label: "تمت الإجابة", value: "answered" },
   { label: "يحتاج مراجعة", value: "needs_review" }, { label: "مغلق", value: "closed" },
@@ -169,10 +178,14 @@ export default function AdminDashboard({ userId }: { userId: string }) {
     support: supportUnreadQuery.data ?? 0,
   };
 
+  const canViewEmployees = role === "owner" ||
+    (role === "admin" && permissions.has("users.view") && permissions.has("users.view_sensitive"));
+  const canInviteEmployees = role === "admin" && permissions.has("users.create");
+
   const visibleItems = useMemo(() => navItems.filter((item) =>
-    canViewGranularSection(item.key, permissions)
-    ?? item.roles.includes(role)
-  ), [role, permissions]);
+    item.key === "users" ? canViewEmployees || canInviteEmployees :
+      canViewGranularSection(item.key, permissions) ?? item.roles.includes(role)
+  ), [role, permissions, canViewEmployees, canInviteEmployees]);
   const filteredItems = useMemo(() => {
     const query = navSearch.trim().toLocaleLowerCase("ar");
     return query ? visibleItems.filter((item) => `${item.label} ${item.group}`.toLocaleLowerCase("ar").includes(query)) : visibleItems;
@@ -338,6 +351,7 @@ export default function AdminDashboard({ userId }: { userId: string }) {
           {active === "initiative" && (
             <InboxManager
               table="initiative_applications"
+              statusOptions={initiativeStatuses}
               title="طلبات المبادرة"
               description="طلبات مبادرة تصميم موقع إلكتروني مجانًا لبيزنس واحد."
               titleKey="applicant_name"
@@ -350,7 +364,7 @@ export default function AdminDashboard({ userId }: { userId: string }) {
             />
           )}
           {active === "newsletter" && (
-            <InboxManager table="newsletter_subscribers" title="القائمة البريدية" description="عناوين البريد المسجلة من نموذج النشرة الأسبوعية في الموقع." titleKey="email" previewKeys={["source"]} canDelete={permissions.has("newsletter.delete")} fields={[
+            <InboxManager table="newsletter_subscribers" statusOptions={newsletterStatuses} statusField="is_active" canEdit={permissions.has("newsletter.edit")} title="القائمة البريدية" description="عناوين البريد المسجلة من نموذج النشرة الأسبوعية في الموقع." titleKey="email" previewKeys={["source"]} canDelete={permissions.has("newsletter.delete")} fields={[
               { key: "email", label: "البريد", kind: "email" }, { key: "source", label: "مصدر الاشتراك" },
             ]} />
           )}
@@ -369,9 +383,9 @@ export default function AdminDashboard({ userId }: { userId: string }) {
           )}
 
           {active === "pricing" && <PricingSettingsPanel canEdit={permissions.has("pricing.edit")} />}
-          {active === "users" && <UsersPanel />}
-          {active === "users" && role === "owner" && <PermissionManager permissions={permissions} />}
-          {active === "users" && role === "admin" && permissions.has("users.create") && <EmployeeInviteForm />}
+          {active === "users" && role === "owner" && <UsersPanel />}
+          {active === "users" && canViewEmployees && <PermissionManager permissions={permissions} owner={role === "owner"} />}
+          {active === "users" && !canViewEmployees && canInviteEmployees && <EmployeeInviteForm />}
           {active === "settings" && <SiteSettingsPanel canEdit={permissions.has("settings.edit")}
             canViewSensitive={permissions.has("settings.view_sensitive")} canManage={permissions.has("settings.manage")} />}
         </main>
