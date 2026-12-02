@@ -71,7 +71,7 @@ export default function PortfolioPage() {
                 <Spotlight className="group flex h-full flex-col overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-[var(--shadow-soft)] transition-all duration-400 hover:-translate-y-2 hover:border-brand-500/40 hover:shadow-[var(--shadow-lift)]">
                   <div className="relative aspect-16/10 overflow-hidden bg-ink-100">
                     {p.site ? (
-                      <a href={p.site} target="_blank" rel="noreferrer" className="block h-full relative z-10">
+                      <a href={p.site} target="_blank" rel="noreferrer" className="block h-full">
                         <SmartImage
                           src={p.image}
                           alt={projectTitle}
@@ -95,7 +95,7 @@ export default function PortfolioPage() {
                       {projectTag}
                     </span>
 
-                    <div className="absolute inset-x-0 bottom-0 flex gap-2 p-4 transition-opacity duration-300 opacity-100">
+                    <div className="absolute inset-x-0 bottom-0 flex gap-2 p-4 relative z-20 transition-opacity duration-300 opacity-100">
                       {p.site && <a
                         href={p.site}
                         target="_blank"

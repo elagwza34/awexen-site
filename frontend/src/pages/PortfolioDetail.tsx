@@ -101,7 +101,7 @@ export default function PortfolioDetail() {
           <Reveal>
             <div className="overflow-hidden rounded-3xl border border-ink-100 bg-ink-50 shadow-[var(--shadow-soft)]">
               {project.site ? (
-                <a href={project.site} target="_blank" rel="noreferrer" className="block relative z-10">
+                <a href={project.site} target="_blank" rel="noreferrer" className="block">
                   <SmartImage
                     src={project.image}
                     alt={`${t("portfolio.screenshotOf")} ${title}`}
