@@ -1,0 +1,26 @@
+import type { SectionKey } from "./types";
+
+const viewRequirements: Partial<Record<SectionKey, readonly string[]>> = {
+  overview: ["view"],
+  monitoring: ["view"],
+  calculator: ["view", "view_financial"],
+  pricing: ["view"],
+  blog: ["view"],
+  jobs: ["view"],
+  ai: ["view"],
+  offers: ["view", "view_financial"],
+  messages: ["view", "view_sensitive"],
+  initiative: ["view", "view_sensitive"],
+  newsletter: ["view", "view_sensitive"],
+  applications: ["view", "view_sensitive"],
+  inquiries: ["view", "view_sensitive"],
+};
+
+export function canViewGranularSection(section: SectionKey, permissions: ReadonlySet<string>): boolean | undefined {
+  return viewRequirements[section]?.every((action) => permissions.has(`${section}.${action}`));
+}
+
+export function resolveAdminSection(requested: string | null, visible: ReadonlySet<SectionKey>): SectionKey {
+  if (requested && visible.has(requested as SectionKey)) return requested as SectionKey;
+  return visible.has("overview") ? "overview" : visible.values().next().value ?? "overview";
+}

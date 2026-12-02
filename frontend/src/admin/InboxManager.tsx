@@ -29,6 +29,7 @@ type Props = {
   titleFallbackKey?: string;
   /** الحذف متاح للمالك والمدير فقط. */
   canDelete?: boolean;
+  canEdit?: boolean;
 };
 
 function FieldValue({ field, value }: { field: InboxField; value: unknown }) {
@@ -40,7 +41,7 @@ function FieldValue({ field, value }: { field: InboxField; value: unknown }) {
   return <span className="whitespace-pre-wrap break-words">{text}</span>;
 }
 
-export default function InboxManager({ table, title, description, fields, statusOptions, titleKey = "name", previewKeys, dateKey = "created_at", titleFallbackKey, canDelete = false }: Props) {
+export default function InboxManager({ table, title, description, fields, statusOptions, titleKey = "name", previewKeys, dateKey = "created_at", titleFallbackKey, canDelete = false, canEdit = true }: Props) {
   const { confirm, confirmDialog } = useConfirmDialog();
   const [rows, setRows] = useState<AdminRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -124,8 +125,9 @@ export default function InboxManager({ table, title, description, fields, status
   const updateStatus = async (id: string | number, status: string) => {
     if (!supabase) return;
     setError(null);
-    const { error: updateError } = await supabase.from(table).update({ status }).eq("id", id);
-    if (updateError) setError(updateError.message);
+    if (!canEdit) return;
+    const { data, error: updateError } = await supabase.from(table).update({ status }).eq("id", id).select("id").maybeSingle();
+    if (updateError || !data) setError(updateError?.message ?? "لم يتم تحديث السجل. تحقق من صلاحية التعديل.");
     else setRows((current) => current.map((row) => row.id === id ? { ...row, status } : row));
   };
 
@@ -309,7 +311,7 @@ export default function InboxManager({ table, title, description, fields, status
                 )}
               </div>
 
-              {statusOptions && row.id !== undefined && row.id !== null && !isOpen && (
+              {canEdit && statusOptions && row.id !== undefined && row.id !== null && !isOpen && (
                 <select
                   value={String(row.status ?? "new")}
                   onChange={(event) => void updateStatus(row.id!, event.target.value)}
@@ -333,7 +335,7 @@ export default function InboxManager({ table, title, description, fields, status
                   </dl>
 
                   <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/8 pt-4">
-                    {statusOptions && row.id !== undefined && row.id !== null && (
+                    {canEdit && statusOptions && row.id !== undefined && row.id !== null && (
                       <>
                         <span className="text-[10px] font-bold text-white/40">الحالة</span>
                         <select

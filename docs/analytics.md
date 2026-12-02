@@ -56,7 +56,7 @@ Explicit React Router awexen_navigation is the sole page-view source. Strict Mod
 rerenders, query-only and hash-only changes are deduplicated; back/forward between
 screens is counted. Consent after navigation measures only the current screen and
 does not replay rejected-period history. Public route allowlisting excludes admin,
-authentication, reset, checkout, export, learning/instructor and CMS preview routes.
+authentication, reset, export and CMS preview routes.
 Entering an excluded route reloads if vendors were loaded to remove vendor timers.
 Titles use controlled page categories, independent of lazy-loaded document titles.
 Raw dynamic slugs are collapsed to /section/detail; page-level reporting therefore
@@ -135,7 +135,7 @@ TrendPoint and the ReportState union. The adapter returns disconnected because t
 numeric GA4 Property ID and authorized reporting backend are unavailable. Meta Ads
 reporting is also disconnected and is never inferred from pixel events.
 
-Existing deployment uses authenticated lms-api Edge Functions; Django APIs also exist
+The business dashboard uses authenticated Supabase operations, and Django APIs also exist
 with Supabase JWT authentication and organization permissions. No GA4 reporting API
 integration was found. No frontend privileged call, backend stub, schema migration or
 dependency was added. API authentication/authorization tests are not applicable until

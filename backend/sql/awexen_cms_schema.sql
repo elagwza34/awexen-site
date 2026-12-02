@@ -125,46 +125,6 @@ create table if not exists public.job_applications (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.courses (
-  id uuid primary key default gen_random_uuid(),
-  slug text not null unique,
-  title text not null,
-  short_description text not null default '',
-  description text not null default '',
-  instructor text not null default 'فريق Awexen',
-  delivery_mode text not null default 'online'
-    check (delivery_mode in ('online', 'onsite', 'hybrid', 'recorded')),
-  level text not null default 'beginner'
-    check (level in ('beginner', 'intermediate', 'advanced', 'all-levels')),
-  duration text not null default '',
-  price numeric(12,2) not null check (price > 0),
-  currency text not null default 'جنيه',
-  capacity integer check (capacity is null or capacity > 0),
-  starts_at timestamptz,
-  featured_image text,
-  status text not null default 'draft'
-    check (status in ('draft', 'published', 'closed')),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  check (slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$')
-);
-
-create table if not exists public.course_enrollments (
-  id uuid primary key default gen_random_uuid(),
-  course_id uuid references public.courses(id) on delete set null,
-  full_name text not null,
-  email text not null,
-  phone text not null,
-  experience_level text not null default '',
-  goal text not null default '',
-  payment_preference text not null default 'full'
-    check (payment_preference in ('full', 'installments')),
-  status text not null default 'new'
-    check (status in ('new', 'contacted', 'confirmed', 'paid', 'cancelled')),
-  admin_notes text not null default '',
-  created_at timestamptz not null default now()
-);
-
 create table if not exists public.clients (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -364,8 +324,6 @@ create index if not exists idx_content_pages_status on public.content_pages(stat
 create index if not exists idx_blog_posts_status_date on public.blog_posts(status, published_at desc);
 create index if not exists idx_jobs_status on public.jobs(status, created_at desc);
 create index if not exists idx_job_applications_job on public.job_applications(job_id, created_at desc);
-create index if not exists idx_courses_status on public.courses(status, starts_at);
-create index if not exists idx_course_enrollments_course on public.course_enrollments(course_id, created_at desc);
 create index if not exists idx_clients_stage on public.clients(stage, next_follow_up);
 create index if not exists idx_ai_knowledge_status on public.ai_knowledge(status, priority desc);
 create index if not exists idx_ai_inquiries_status on public.ai_inquiries(status, created_at desc);
@@ -378,9 +336,6 @@ create trigger blog_posts_updated_at before update on public.blog_posts
 for each row execute function public.set_updated_at();
 drop trigger if exists jobs_updated_at on public.jobs;
 create trigger jobs_updated_at before update on public.jobs
-for each row execute function public.set_updated_at();
-drop trigger if exists courses_updated_at on public.courses;
-create trigger courses_updated_at before update on public.courses
 for each row execute function public.set_updated_at();
 drop trigger if exists clients_updated_at on public.clients;
 create trigger clients_updated_at before update on public.clients
@@ -402,8 +357,6 @@ alter table public.content_pages enable row level security;
 alter table public.blog_posts enable row level security;
 alter table public.jobs enable row level security;
 alter table public.job_applications enable row level security;
-alter table public.courses enable row level security;
-alter table public.course_enrollments enable row level security;
 alter table public.clients enable row level security;
 alter table public.ai_knowledge enable row level security;
 alter table public.ai_inquiries enable row level security;
@@ -420,9 +373,6 @@ create policy "public read published posts" on public.blog_posts for select
 to anon, authenticated using (status = 'published' or public.is_awexen_admin());
 drop policy if exists "public read published jobs" on public.jobs;
 create policy "public read published jobs" on public.jobs for select
-to anon, authenticated using (status = 'published' or public.is_awexen_admin());
-drop policy if exists "public read published courses" on public.courses;
-create policy "public read published courses" on public.courses for select
 to anon, authenticated using (status = 'published' or public.is_awexen_admin());
 drop policy if exists "public read knowledge" on public.ai_knowledge;
 create policy "public read knowledge" on public.ai_knowledge for select
@@ -443,14 +393,6 @@ to anon, authenticated with check (
   and position('@' in email) > 1
   and char_length(trim(phone)) between 7 and 30
 );
-drop policy if exists "public submit course enrollments" on public.course_enrollments;
-create policy "public submit course enrollments" on public.course_enrollments for insert
-to anon, authenticated with check (
-  char_length(trim(full_name)) between 2 and 120
-  and char_length(trim(email)) between 5 and 254
-  and position('@' in email) > 1
-  and char_length(trim(phone)) between 7 and 30
-);
 drop policy if exists "public submit ai inquiries" on public.ai_inquiries;
 create policy "public submit ai inquiries" on public.ai_inquiries for insert
 to anon, authenticated with check (char_length(trim(question)) between 5 and 1500);
@@ -461,8 +403,8 @@ declare
   table_name text;
 begin
   foreach table_name in array array[
-    'content_pages', 'blog_posts', 'jobs', 'job_applications', 'courses',
-    'course_enrollments', 'clients', 'ai_knowledge', 'ai_inquiries',
+    'content_pages', 'blog_posts', 'jobs', 'job_applications',
+    'clients', 'ai_knowledge', 'ai_inquiries',
     'pricing_settings', 'site_settings'
   ]
   loop
@@ -482,12 +424,6 @@ with check (public.has_awexen_role(array['owner','admin','hr']));
 create policy "admin manage job_applications" on public.job_applications for all to authenticated
 using (public.has_awexen_role(array['owner','admin','hr']))
 with check (public.has_awexen_role(array['owner','admin','hr']));
-create policy "admin manage courses" on public.courses for all to authenticated
-using (public.has_awexen_role(array['owner','admin','editor']))
-with check (public.has_awexen_role(array['owner','admin','editor']));
-create policy "admin manage course_enrollments" on public.course_enrollments for all to authenticated
-using (public.has_awexen_role(array['owner','admin','editor','support']))
-with check (public.has_awexen_role(array['owner','admin','editor','support']));
 create policy "admin manage clients" on public.clients for all to authenticated
 using (public.has_awexen_role(array['owner','admin','support']))
 with check (public.has_awexen_role(array['owner','admin','support']));
@@ -511,17 +447,17 @@ to authenticated using (public.is_awexen_owner_or_admin())
 with check (public.is_awexen_owner_or_admin());
 
 revoke all on public.content_pages, public.blog_posts, public.jobs, public.job_applications,
-  public.courses, public.course_enrollments, public.clients, public.ai_knowledge,
+  public.clients, public.ai_knowledge,
   public.ai_inquiries, public.profiles, public.pricing_settings, public.site_settings
   from anon, authenticated;
 
-grant select on public.content_pages, public.blog_posts, public.jobs, public.courses,
+grant select on public.content_pages, public.blog_posts, public.jobs,
   public.ai_knowledge, public.pricing_settings to anon, authenticated;
 grant select on public.site_settings to anon, authenticated;
-grant insert on public.job_applications, public.course_enrollments, public.ai_inquiries
+grant insert on public.job_applications, public.ai_inquiries
   to anon, authenticated;
 grant select, insert, update, delete on public.content_pages, public.blog_posts,
-  public.jobs, public.job_applications, public.courses, public.course_enrollments,
+  public.jobs, public.job_applications,
   public.clients, public.ai_knowledge, public.ai_inquiries, public.pricing_settings
   to authenticated;
 grant select, insert, update, delete on public.site_settings to authenticated;

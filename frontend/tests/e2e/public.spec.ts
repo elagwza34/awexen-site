@@ -18,7 +18,6 @@ const publicRoutes = [
   "/initiative",
   "/blog",
   "/jobs",
-  "/courses",
   "/privacy",
   "/terms",
 ];

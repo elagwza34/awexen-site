@@ -1,0 +1,68 @@
+﻿\set ON_ERROR_STOP on
+create role anon;
+create role authenticated;
+create role service_role;
+create schema auth;
+create schema private;
+create schema storage;
+create function auth.uid() returns uuid language sql as $$select null::uuid$$;
+create table auth.users (id uuid primary key);
+create table public.profiles (user_id uuid primary key references auth.users, role text);
+create table public.accounts_user (id int primary key, learning_role text);
+create table public.organizations_organization (id int primary key);
+create table public.audit_auditevent (
+  id int primary key, actor_id int references public.accounts_user, organization_id int references public.organizations_organization
+);
+create table public.portfolio_projects (id int primary key, status text);
+create table public.quote_requests (id int primary key, amount int);
+create table public.crm_payments (id int primary key, amount int);
+create table public.site_settings (id int primary key, name text, zoom_api_key text);
+create table public.courses (id int primary key);
+create table public.course_enrollments (id int primary key, course_id int references public.courses);
+create table public.commerce_coursebooking (id int primary key, amount int);
+create table public.organizations_department (id int primary key);
+create table public.organizations_membership (id int primary key references public.organizations_department);
+create table private.lms_auth_identity (id uuid primary key references auth.users);
+create view public.lms_catalog_sync_status as select * from public.courses;
+create function public.is_awexen_admin() returns boolean language sql as $$select false$$;
+create function public.has_awexen_role(text[]) returns boolean language sql as $$select false$$;
+create function public.lms_can_manage_portfolio() returns boolean language sql as $$select true$$;
+create function public.lms_can_review_payments() returns boolean language sql as $$select true$$;
+create function private.lms_sync_auth_user_trigger() returns trigger language plpgsql as $$begin return new; end$$;
+create trigger on_auth_user_sync_awexen_lms after insert on auth.users for each row execute function private.lms_sync_auth_user_trigger();
+create policy "public read published portfolio" on public.portfolio_projects for select using (public.lms_can_manage_portfolio());
+create policy "admin manage portfolio" on public.portfolio_projects for all using (public.lms_can_manage_portfolio());
+create policy "Allow admins to read quote_requests" on public.quote_requests for select using (public.lms_can_review_payments());
+create policy "Allow admins to update quote_requests" on public.quote_requests for update using (public.lms_can_review_payments());
+create table storage.objects (bucket_id text, name text);
+create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1, '/')$$;
+alter table storage.objects enable row level security;
+grant select on storage.objects to authenticated;
+create policy "public read awexen media" on storage.objects for select using (true);
+create policy "authenticated upload own awexen media" on storage.objects for insert with check (true);
+create policy "authenticated update own awexen media" on storage.objects for update using (true);
+create policy "authenticated delete own awexen media" on storage.objects for delete using (true);
+create policy "Learners and admins read payment proofs" on storage.objects for select using (public.lms_can_review_payments());
+
+create table private.awexen_permissions (module text not null, action text not null, primary key(module,action));
+create table private.awexen_employee_permissions (module text, action text, foreign key(module,action) references private.awexen_permissions);
+create table private.awexen_role_permissions (module text, action text, foreign key(module,action) references private.awexen_permissions);
+create table private.awexen_system_permissions (module text, action text, foreign key(module,action) references private.awexen_permissions);
+insert into private.awexen_permissions values ('courses','view'),('calculator','view'),('lms','edit'),('approvals','approve'),('enrollments','view');
+insert into private.awexen_employee_permissions select * from private.awexen_permissions;
+insert into private.awexen_role_permissions select * from private.awexen_permissions;
+insert into private.awexen_system_permissions select * from private.awexen_permissions;
+
+insert into auth.users values ('10000000-0000-4000-8000-000000000001');
+insert into public.profiles values ('10000000-0000-4000-8000-000000000001','owner');
+insert into public.accounts_user values (1,'student');
+insert into public.organizations_organization values (1);
+insert into public.audit_auditevent values (1,1,1);
+insert into public.courses values (1);
+insert into public.course_enrollments values (1,1);
+insert into public.commerce_coursebooking values (1,500);
+insert into public.portfolio_projects values (1,'published');
+insert into public.quote_requests values (1,1000);
+insert into public.crm_payments values (1,1200);
+insert into public.site_settings values (1,'AWEXEN','fixture-only');
+insert into storage.objects values ('portfolio-media','asset'),('payment-proofs','fixture'),('course-images','fixture');

@@ -7,7 +7,7 @@ import { supabaseSecretKey } from "../_shared/supabase-keys.ts";
  * بتناديه قاعدة البيانات (trigger) بسر مشترك، مش المستخدمين مباشرة.
  *
  * الإرسال بيجرب مسارين بالترتيب:
- *   1. SMTP بنفس إعدادات lms-api (SMTP_HOST / SMTP_PORT / SMTP_USER /
+ *   1. SMTP بنفس إعدادات the mail service (SMTP_HOST / SMTP_PORT / SMTP_USER /
  *      SMTP_PASS / SMTP_FROM، أو أعمدة site_settings.smtp_*).
  *   2. Hostinger Mail API بتوكن في Supabase Secrets باسم
  *      HOSTINGER_MAIL_TOKEN (بيبعت من info@awexen.com).
@@ -59,7 +59,7 @@ async function restGet<T>(url: string, key: string, path: string): Promise<T | n
   return await response.json() as T;
 }
 
-/** نفس أولوية lms-api: الأسرار أولًا، وبعدين إعدادات الموقع. */
+/** نفس أولوية the mail service: الأسرار أولًا، وبعدين إعدادات الموقع. */
 async function loadSmtp(url: string, key: string): Promise<SmtpConfig | null> {
   let host = secret("SMTP_HOST");
   let port = Number(secret("SMTP_PORT") || 0);

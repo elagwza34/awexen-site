@@ -16,7 +16,6 @@ test("accepts only closed event fields, including supported vital ratings", () =
 
 test("reduces route and user agent to coarse categories without identifiers", () => {
   assert.equal(telemetryRoute("/secret-client"), "offers");
-  assert.equal(telemetryRoute("/learn/sensitive/course-id"), "learning");
   assert.equal(telemetryRoute("/awexen/clients"), "admin");
   assert.equal(telemetryBrowser("Mozilla/5.0 Chrome/159.0 Edg/159.1 Safari/537.36"), "edge");
   assert.equal(telemetryOS("Mozilla/5.0 (Linux; Android 17; device123)"), "android");

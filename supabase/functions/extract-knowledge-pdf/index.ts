@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.112.4";
 import { extractText, getDocumentProxy } from "npm:unpdf@1.8.1";
 
 import { corsHeaders, errorResponse, HttpError, jsonResponse, requestId } from "../_shared/http.ts";
-import { supabasePublishableKey, supabaseSecretKey } from "../_shared/supabase-keys.ts";
+import { supabasePublishableKey } from "../_shared/supabase-keys.ts";
 
 function chunkText(source: string, targetSize = 3500, overlap = 250): string[] {
   const normalized = source.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).join("\n");
@@ -32,19 +32,15 @@ async function requireKnowledgeEditor(request: Request): Promise<void> {
   if (!token) throw new HttpError(401, "سجّل الدخول إلى لوحة الإدارة أولًا.");
   const url = Deno.env.get("SUPABASE_URL")?.trim();
   const anonKey = supabasePublishableKey();
-  const serviceKey = supabaseSecretKey();
-  if (!url || !anonKey || !serviceKey) throw new HttpError(500, "إعدادات Supabase غير مكتملة.");
+  if (!url || !anonKey) throw new HttpError(500, "إعدادات Supabase غير مكتملة.");
   const auth = createClient(url, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
   const { data: userData, error: userError } = await auth.auth.getUser(token);
   if (userError || !userData.user) throw new HttpError(401, "جلسة الإدارة غير صالحة.");
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: profile, error: profileError } = await admin.from("profiles")
-    .select("role,is_active").eq("user_id", userData.user.id).maybeSingle();
-  if (profileError) throw new HttpError(500, "تعذّر التحقق من صلاحية الإدارة.", profileError.message);
-  if (!profile?.is_active || !["owner", "admin", "editor"].includes(profile.role)) {
+  const access = await auth.rpc("has_awexen_role", { allowed_roles: ["owner", "admin", "editor"] });
+  if (access.error || access.data !== true) {
     throw new HttpError(403, "لا تملك صلاحية إدارة قاعدة المعرفة.");
   }
 }

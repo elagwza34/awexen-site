@@ -2,7 +2,7 @@ const kinds = [
   "runtime", "unhandled-rejection", "resource", "chunk", "init", "api", "edge",
   "service-worker", "update", "compatibility", "lcp", "inp", "cls",
 ] as const;
-const routes = ["home", "public", "calculator", "offers", "learning", "admin", "auth", "other"] as const;
+const routes = ["home", "public", "calculator", "offers", "admin", "auth", "other"] as const;
 const browsers = ["chrome", "edge", "firefox", "safari", "other"] as const;
 const systems = ["windows", "macos", "android", "ios", "linux", "other"] as const;
 const ratings = ["event", "good", "needs-improvement", "poor"] as const;
@@ -23,7 +23,6 @@ export function telemetryRoute(pathname: string): TelemetryEvent["route"] {
   if (["awexen", "admin"].includes(root)) return "admin";
   if (["login", "reset-password"].includes(root)) return "auth";
   if (root === "project-calculator") return "calculator";
-  if (["courses", "learn", "instructor", "checkout"].includes(root)) return "learning";
   if (["services", "portfolio", "pms", "about", "contact", "quote", "initiative", "blog", "jobs", "privacy", "terms", "chat", "pages"].includes(root)) return "public";
   return /^\/[a-z0-9-]+\/?$/i.test(pathname) ? "offers" : "other";
 }

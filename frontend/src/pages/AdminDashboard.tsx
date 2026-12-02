@@ -7,15 +7,12 @@ import {
   BriefcaseBusiness,
   Calculator,
   CircleDollarSign,
-  GraduationCap,
   Headset,
   House,
-  Inbox,
   Images,
   FileCheck2,
   FileText,
   LayoutDashboard,
-  LibraryBig,
   LogOut,
   Mail,
   MessageCircleQuestion,
@@ -44,13 +41,11 @@ import InboxManager from "../admin/InboxManager";
 import { initiativeFields } from "../admin/initiativeFields";
 import CrmWorkspace from "../admin/crm/CrmWorkspace";
 import OverviewPanel from "../admin/OverviewPanel";
-import CourseAssignments from "../admin/CourseAssignments";
-import LmsManager from "../admin/LmsManager";
-import LmsApprovals from "../admin/LmsApprovals";
 import { PricingSettingsPanel, SiteSettingsPanel, UsersPanel } from "../admin/SettingsPanels";
+import PermissionManager from "../admin/PermissionManager";
+import { canViewGranularSection, resolveAdminSection } from "../admin/sectionAccess";
 import { resources } from "../admin/resourceDefinitions";
 import type { AdminRole, SectionKey } from "../admin/types";
-import { lmsApi } from "../lib/lmsApi";
 import { supabase } from "../lib/supabase";
 import { fetchSupportUnreadCount } from "../lib/supportAdmin";
 import { loadDashboardAccess } from "../lib/roleRouting";
@@ -58,7 +53,6 @@ import { clearAdminSessionDrafts, lockAdminSession } from "../lib/adminSession";
 import { DashboardThemeToggle, useDashboardTheme } from "../context/DashboardThemeContext";
 
 const allRoles: AdminRole[] = ["owner", "admin", "editor", "hr", "support"];
-type AdminNotificationSummary = { course_reviews: number; course_requests: number };
 
 const navItems: Array<{
   key: SectionKey;
@@ -83,10 +77,6 @@ const navItems: Array<{
   { key: "trusted_logos", label: "لوجوهات العملاء الموثوقة", icon: Images, roles: ["owner", "admin", "editor"], group: "المحتوى" },
   { key: "jobs", label: "الوظائف", icon: BriefcaseBusiness, roles: ["owner", "admin", "hr"], group: "التوظيف" },
   { key: "applications", label: "طلبات التوظيف", icon: UserRoundCheck, roles: ["owner", "admin", "hr"], group: "التوظيف" },
-  { key: "courses", label: "الكورسات", icon: GraduationCap, roles: ["owner", "admin", "editor"], group: "التدريب" },
-  { key: "lms", label: "محتوى منصة التعلّم", icon: LibraryBig, roles: ["owner", "admin", "editor"], group: "التدريب" },
-  { key: "approvals", label: "موافقات LMS", icon: FileCheck2, roles: ["owner", "admin", "editor"], group: "التدريب" },
-  { key: "enrollments", label: "طلبات الكورسات", icon: Inbox, roles: ["owner", "admin", "editor", "support"], group: "التدريب" },
   { key: "ai", label: "المساعد الذكي", icon: Bot, roles: ["owner", "admin"], group: "المعرفة" },
   { key: "knowledge", label: "معرفة AI", icon: Sparkles, roles: ["owner", "admin", "editor"], group: "المعرفة" },
   { key: "inquiries", label: "أسئلة الزوار", icon: MessageCircleQuestion, roles: ["owner", "admin", "editor", "support"], group: "المعرفة" },
@@ -111,11 +101,11 @@ const inquiryStatuses = [
 export default function AdminDashboard({ userId }: { userId: string }) {
   const { theme } = useDashboardTheme();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [role, setRole] = useState<AdminRole>("admin");
+  const [role, setRole] = useState<AdminRole>("viewer");
+  const [permissions, setPermissions] = useState<ReadonlySet<string>>(new Set());
   const [email, setEmail] = useState("");
   const [sessionReady, setSessionReady] = useState(false);
   const [analyticsAccessVerified, setAnalyticsAccessVerified] = useState(false);
-  const [calculatorAccessVerified, setCalculatorAccessVerified] = useState(false);
   const [navSearch, setNavSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [clearingCache, setClearingCache] = useState(false);
@@ -157,8 +147,9 @@ export default function AdminDashboard({ userId }: { userId: string }) {
     }
     void supabase.auth.getSession().then(async ({ data }) => {
       if (data.session) {
-        const metadataRole = data.session.user.app_metadata.role;
-        setCalculatorAccessVerified(metadataRole === "owner" || metadataRole === "admin");
+        const result = await supabase?.rpc("awexen_dashboard_permissions");
+        const granted = new Set<string>(!result?.error && Array.isArray(result?.data) ? result.data : []);
+        setPermissions(granted);
         const access = await loadDashboardAccess(data.session);
         if (access.adminRole) setRole(access.adminRole);
         setAnalyticsAccessVerified(access.role === "admin" && analyticsAdminAllowed(access.adminRole ?? "", true));
@@ -167,15 +158,6 @@ export default function AdminDashboard({ userId }: { userId: string }) {
     }).catch(() => {}).finally(() => setSessionReady(true));
   }, []);
 
-  const notificationsQuery = useQuery({
-    queryKey: ["admin-notifications"],
-    queryFn: () => lmsApi<AdminNotificationSummary>("admin/notification-summary/"),
-    enabled: sessionReady && ["owner", "admin", "editor", "support"].includes(role),
-    staleTime: 5_000,
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
-  });
-  // إشعار محادثات الدعم: رسايل الزوار اللي لسه الفريق مردش عليها.
   const supportUnreadQuery = useQuery({
     queryKey: ["admin-support-unread"],
     queryFn: fetchSupportUnreadCount,
@@ -186,23 +168,19 @@ export default function AdminDashboard({ userId }: { userId: string }) {
     retry: false,
   });
   const notificationCounts: Partial<Record<SectionKey, number>> = {
-    approvals: notificationsQuery.data?.course_reviews ?? 0,
-    enrollments: notificationsQuery.data?.course_requests ?? 0,
     support: supportUnreadQuery.data ?? 0,
   };
 
   const visibleItems = useMemo(() => navItems.filter((item) =>
-    item.roles.includes(role)
-    && (item.key !== "analytics" || analyticsAccessVerified)
-    && (item.key !== "calculator" || calculatorAccessVerified)
-  ), [role, analyticsAccessVerified, calculatorAccessVerified]);
+    canViewGranularSection(item.key, permissions)
+    ?? (item.roles.includes(role) && (item.key !== "analytics" || analyticsAccessVerified))
+  ), [role, analyticsAccessVerified, permissions]);
   const filteredItems = useMemo(() => {
     const query = navSearch.trim().toLocaleLowerCase("ar");
     return query ? visibleItems.filter((item) => `${item.label} ${item.group}`.toLocaleLowerCase("ar").includes(query)) : visibleItems;
   }, [navSearch, visibleItems]);
   const visibleKeys = useMemo(() => new Set(visibleItems.map((item) => item.key)), [visibleItems]);
-  const requestedSection = searchParams.get("section") as SectionKey | null;
-  const active: SectionKey = requestedSection && visibleKeys.has(requestedSection) ? requestedSection : "overview";
+  const active = resolveAdminSection(searchParams.get("section"), visibleKeys);
   // حذف سجلات الموقع العامة متاح للمالك والمدير فقط؛ باقي الأدوار تقرأ وتحدّث فقط.
   const canDeleteRecords = role === "owner" || role === "admin";
   const safeGoTo = (section: SectionKey) => {
@@ -343,28 +321,25 @@ export default function AdminDashboard({ userId }: { userId: string }) {
         <main inert={menuOpen} className="min-w-0 rounded-xl border border-white/[0.07] bg-[#0d111b] p-4 sm:p-5">
           {active === "analytics" && analyticsAccessVerified && <AnalyticsPanel />}
           {active === "monitoring" && <ProductionMonitoring />}
-          {active === "overview" && <OverviewPanel role={role} goTo={safeGoTo} />}
+          {active === "overview" && permissions.has("overview.view") && <OverviewPanel role={role} goTo={safeGoTo} />}
           {active === "portfolio" && <ResourceManager definition={resources.portfolio} draftOwnerId={userId} />}
-          {active === "blog" && <ResourceManager definition={resources.blog} draftOwnerId={userId} />}
-          {active === "jobs" && <ResourceManager definition={resources.jobs} draftOwnerId={userId} />}
-          {active === "courses" && <CourseAssignments role={role} />}
-          {active === "lms" && <LmsManager role={role} />}
-          {active === "approvals" && <LmsApprovals role={role} view="courses" />}
+          {(active === "blog" || active === "jobs") && <ResourceManager key={active} definition={resources[active]} draftOwnerId={userId}
+            access={{ create: permissions.has(`${active}.create`), edit: permissions.has(`${active}.edit`), delete: permissions.has(`${active}.delete`), publish: permissions.has(`${active}.publish`) }} />}
           {active === "clients" && <CrmWorkspace role={role} userId={userId} />}
-          {active === "offers" && <OffersPanel />}
+          {active === "offers" && <OffersPanel access={{ create: permissions.has("offers.create"), edit: permissions.has("offers.edit"), delete: permissions.has("offers.delete"), publish: permissions.has("offers.publish") }} />}
           {active === "trusted_logos" && <ResourceManager definition={resources.trusted_logos} draftOwnerId={userId} />}
           {active === "knowledge" && <KnowledgeManager userId={userId} />}
-          {active === "ai" && <AiChatPanel />}
+          {active === "ai" && <AiChatPanel canEdit={permissions.has("ai.edit")} canTest={permissions.has("ai.manage")} />}
           {active === "support" && <SupportInbox />}
 
           {active === "messages" && (
-            <InboxManager table="contact_messages" title="رسائل التواصل" description="طلبات الخدمات وعروض الأسعار الواردة من صفحة التواصل." titleKey="name" previewKeys={["service", "budget"]} canDelete={canDeleteRecords} fields={[
+            <InboxManager table="contact_messages" title="رسائل التواصل" description="طلبات الخدمات وعروض الأسعار الواردة من صفحة التواصل." titleKey="name" previewKeys={["service", "budget"]} canDelete={permissions.has("messages.delete")} fields={[
               { key: "email", label: "البريد", kind: "email" }, { key: "phone", label: "الهاتف", kind: "phone" },
               { key: "service", label: "الخدمة" }, { key: "budget", label: "الميزانية" }, { key: "message", label: "الرسالة", wide: true },
             ]} />
           )}
           {active === "quotes" && <QuoteInbox canDelete={canDeleteRecords} />}
-          {active === "calculator" && <CalculatorAdmin />}
+          {active === "calculator" && <CalculatorAdmin permissions={permissions} />}
           {active === "initiative" && (
             <InboxManager
               table="initiative_applications"
@@ -374,32 +349,33 @@ export default function AdminDashboard({ userId }: { userId: string }) {
               titleFallbackKey="name"
               dateKey="submitted_at"
               previewKeys={["business_name", "business_sector", "email"]}
-              canDelete={canDeleteRecords}
+              canDelete={permissions.has("initiative.delete")}
+              canEdit={permissions.has("initiative.edit")}
               fields={initiativeFields}
             />
           )}
           {active === "newsletter" && (
-            <InboxManager table="newsletter_subscribers" title="القائمة البريدية" description="عناوين البريد المسجلة من نموذج النشرة الأسبوعية في الموقع." titleKey="email" previewKeys={["source"]} canDelete={canDeleteRecords} fields={[
+            <InboxManager table="newsletter_subscribers" title="القائمة البريدية" description="عناوين البريد المسجلة من نموذج النشرة الأسبوعية في الموقع." titleKey="email" previewKeys={["source"]} canDelete={permissions.has("newsletter.delete")} fields={[
               { key: "email", label: "البريد", kind: "email" }, { key: "source", label: "مصدر الاشتراك" },
             ]} />
           )}
           {active === "applications" && (
-            <InboxManager table="job_applications" title="طلبات التوظيف" description="راجع الخبرات والمهارات والروابط، ثم حدّث حالة كل متقدم." statusOptions={applicationStatuses} titleKey="name" titleFallbackKey="full_name" previewKeys={["location", "years_experience"]} canDelete={canDeleteRecords} fields={[
+            <InboxManager table="job_applications" title="طلبات التوظيف" description="راجع الخبرات والمهارات والروابط، ثم حدّث حالة كل متقدم." statusOptions={applicationStatuses} titleKey="name" titleFallbackKey="full_name" previewKeys={["location", "years_experience"]} canDelete={permissions.has("applications.delete")} canEdit={permissions.has("applications.edit")} fields={[
               { key: "email", label: "البريد", kind: "email" }, { key: "phone", label: "الهاتف", kind: "phone" },
               { key: "location", label: "المكان" }, { key: "years_experience", label: "سنوات الخبرة" }, { key: "skills", label: "المهارات", wide: true },
               { key: "portfolio_url", label: "Portfolio", kind: "url" }, { key: "linkedin_url", label: "LinkedIn", kind: "url" }, { key: "cv_url", label: "السيرة الذاتية", kind: "url" },
               { key: "cover_note", label: "نبذة المتقدم", wide: true }, { key: "admin_notes", label: "ملاحظات الإدارة", wide: true },
             ]} />
           )}
-          {active === "enrollments" && <LmsApprovals role={role} view="payments" />}
           {active === "inquiries" && (
-            <InboxManager table="ai_inquiries" title="أسئلة قاعدة المعرفة" description="راقب الأسئلة التي وجدت إجابة، ووسّع المعرفة للأسئلة التي تحتاج مراجعة." statusOptions={inquiryStatuses} titleKey="question" previewKeys={["email"]} canDelete={canDeleteRecords} fields={[
+            <InboxManager table="ai_inquiries" title="أسئلة قاعدة المعرفة" description="راقب الأسئلة التي وجدت إجابة، ووسّع المعرفة للأسئلة التي تحتاج مراجعة." statusOptions={inquiryStatuses} titleKey="question" previewKeys={["email"]} canDelete={permissions.has("inquiries.delete")} canEdit={permissions.has("inquiries.edit")} fields={[
               { key: "email", label: "البريد", kind: "email" }, { key: "question", label: "السؤال", wide: true }, { key: "answer", label: "الإجابة المستخدمة", wide: true },
             ]} />
           )}
 
-          {active === "pricing" && <PricingSettingsPanel />}
+          {active === "pricing" && <PricingSettingsPanel canEdit={permissions.has("pricing.edit")} />}
           {active === "users" && <UsersPanel />}
+          {active === "users" && role === "owner" && <PermissionManager />}
           {active === "settings" && <SiteSettingsPanel />}
         </main>
       </div>

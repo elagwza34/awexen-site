@@ -165,7 +165,7 @@ create policy "Allow admins to read quote_requests"
 on public.quote_requests
 for select
 to authenticated
-using (public.lms_can_review_payments());
+using (public.has_awexen_role(array['owner','admin','support']));
 
 -- الإدارة تحدّث الحالة وملاحظاتها وتكتب عرض السعر.
 drop policy if exists "Allow admins to update quote_requests"
@@ -175,23 +175,18 @@ create policy "Allow admins to update quote_requests"
 on public.quote_requests
 for update
 to authenticated
-using (public.lms_can_review_payments())
-with check (public.lms_can_review_payments());
+using (public.has_awexen_role(array['owner','admin','support']))
+with check (public.has_awexen_role(array['owner','admin','support']));
 
 -- الإدارة تحذف الطلب بعد التعامل معه.
 drop policy if exists "Allow admins to delete quote_requests"
   on public.quote_requests;
 
-create policy "Allow admins to delete quote_requests"
-on public.quote_requests
-for delete
-to authenticated
-using (public.lms_can_review_payments());
 
 -- الزائر يُدرج فقط؛ لا قراءة ولا تعديل ولا حذف.
 revoke all on table public.quote_requests from anon, authenticated;
 grant insert on table public.quote_requests to anon, authenticated;
-grant select, update, delete on table public.quote_requests to authenticated;
+grant select, update on table public.quote_requests to authenticated;
 grant usage, select on sequence public.quote_requests_id_seq
 -- ---------------------------------------------------------------------------
 -- أمثلة إدخال:

@@ -192,7 +192,7 @@ export type TextareaFieldDef = FieldBase & {
 export type ImageFieldDef = FieldBase & {
   kind: "image";
   /** Bucket موجود فعلاً في Supabase Storage. */
-  bucket: "course-images" | "portfolio-media";
+  bucket: "portfolio-media";
 };
 
 export type ButtonsFieldDef = FieldBase & {

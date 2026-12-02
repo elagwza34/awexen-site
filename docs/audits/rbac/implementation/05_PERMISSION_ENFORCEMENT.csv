@@ -1,0 +1,107 @@
+module,action,granular_enforcement,boundary_or_gap
+overview,view,implemented,Dashboard route and invoker overview RPC; component counts respect source RLS; overview fixture.
+analytics,view,unimplemented,Registry and editor only. Existing application authorization remains.
+analytics,export,unimplemented,Analytics report loader is disconnected and the existing panel exposes no export action.
+monitoring,view,implemented,"Dashboard route and navigation, client-events GET, service-only telemetry table"
+monitoring,manage,unimplemented,Monitoring GET reads aggregated telemetry; refresh repeats GET and no administrative mutation is present.
+messages,view,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+messages,edit,unimplemented,"Current Messages InboxManager receives no status options, and there is no migrated edit operation."
+messages,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+messages,view_sensitive,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+support,view,unimplemented,Registry and editor only. Existing application authorization remains.
+support,create,unimplemented,Registry and editor only. Existing application authorization remains.
+support,edit,unimplemented,Registry and editor only. Existing application authorization remains.
+support,manage,unimplemented,Registry and editor only. Existing application authorization remains.
+support,view_sensitive,unimplemented,Registry and editor only. Existing application authorization remains.
+quotes,view,unimplemented,Registry and editor only. Existing application authorization remains.
+quotes,edit,unimplemented,Registry and editor only. Existing application authorization remains.
+quotes,delete,unimplemented,Registry and editor only. Existing application authorization remains.
+quotes,export,unimplemented,Registry and editor only. Existing application authorization remains.
+quotes,view_sensitive,unimplemented,Registry and editor only. Existing application authorization remains.
+quotes,view_financial,unimplemented,Registry and editor only. Existing application authorization remains.
+calculator,view,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
+calculator,create,unimplemented,Registry and editor only. Existing application authorization remains.
+calculator,edit,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
+calculator,delete,unimplemented,Registry and editor only. Existing application authorization remains.
+calculator,publish,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
+calculator,export,unimplemented,Registry and editor only. Existing application authorization remains.
+calculator,manage,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
+calculator,view_sensitive,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
+calculator,view_financial,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
+offers,view,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
+offers,create,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
+offers,edit,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
+offers,delete,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
+offers,publish,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
+offers,view_financial,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
+initiative,view,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+initiative,edit,partial,Data API update policy gated; no corresponding control in existing dashboard panel.
+initiative,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+initiative,view_sensitive,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+newsletter,view,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+newsletter,edit,partial,Data API update policy gated; no corresponding control in existing dashboard panel.
+newsletter,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+newsletter,view_sensitive,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+clients,view,unimplemented,Registry and editor only. Existing application authorization remains.
+clients,create,unimplemented,Registry and editor only. Existing application authorization remains.
+clients,edit,unimplemented,Registry and editor only. Existing application authorization remains.
+clients,delete,unimplemented,Registry and editor only. Existing application authorization remains.
+clients,export,unimplemented,Registry and editor only. Existing application authorization remains.
+clients,manage,unimplemented,Registry and editor only. Existing application authorization remains.
+clients,view_sensitive,unimplemented,Registry and editor only. Existing application authorization remains.
+clients,view_financial,unimplemented,Registry and editor only. Existing application authorization remains.
+portfolio,view,unimplemented,Registry and editor only. Existing application authorization remains.
+portfolio,create,unimplemented,Registry and editor only. Existing application authorization remains.
+portfolio,edit,unimplemented,Registry and editor only. Existing application authorization remains.
+portfolio,delete,unimplemented,Registry and editor only. Existing application authorization remains.
+portfolio,publish,unimplemented,Registry and editor only. Existing application authorization remains.
+portfolio,manage,unimplemented,Registry and editor only. Existing application authorization remains.
+blog,view,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
+blog,create,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
+blog,edit,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
+blog,delete,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
+blog,publish,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
+trusted_logos,view,unimplemented,Registry and editor only. Existing application authorization remains.
+trusted_logos,create,unimplemented,Registry and editor only. Existing application authorization remains.
+trusted_logos,edit,unimplemented,Registry and editor only. Existing application authorization remains.
+trusted_logos,delete,unimplemented,Registry and editor only. Existing application authorization remains.
+trusted_logos,manage,unimplemented,Registry and editor only. Existing application authorization remains.
+jobs,view,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
+jobs,create,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
+jobs,edit,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
+jobs,delete,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
+jobs,publish,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
+applications,view,implemented,"Dashboard, restrictive Data API policies and protected deletion RPC; inbox fixture preserves accepted records."
+applications,edit,implemented,"Dashboard, restrictive Data API policies and protected deletion RPC; inbox fixture preserves accepted records."
+applications,delete,implemented,"Dashboard, restrictive Data API policies and protected deletion RPC; inbox fixture preserves accepted records."
+applications,view_sensitive,implemented,"Dashboard, restrictive Data API policies and protected deletion RPC; inbox fixture preserves accepted records."
+ai,view,implemented,Dashboard and settings RPC; view-only denial and granted settings write tested locally.
+ai,edit,implemented,Dashboard and settings RPC; view-only denial and granted settings write tested locally.
+ai,manage,partial,Dashboard control and Edge guard; provider execution requires staging
+knowledge,view,unimplemented,Registry and editor only. Existing application authorization remains.
+knowledge,create,unimplemented,Registry and editor only. Existing application authorization remains.
+knowledge,edit,unimplemented,Registry and editor only. Existing application authorization remains.
+knowledge,delete,unimplemented,Registry and editor only. Existing application authorization remains.
+knowledge,manage,unimplemented,Registry and editor only. Existing application authorization remains.
+inquiries,view,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+inquiries,edit,partial,Status control and Data API update gated; dedicated action fixture coverage incomplete.
+inquiries,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+inquiries,view_sensitive,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
+pricing,view,partial,Dashboard route and navigation gated; installment terms remain public
+pricing,edit,implemented,"Dashboard form, guarded update RPC, direct browser table writes revoked"
+pricing,view_financial,unimplemented,Existing installment terms are deliberately public and no private financial projection was found.
+users,view,unimplemented,Registry and editor only. Existing application authorization remains.
+users,create,unimplemented,Registry and editor only. Existing application authorization remains.
+users,edit,unimplemented,Registry and editor only. Existing application authorization remains.
+users,manage,unimplemented,Registry and editor only. Existing application authorization remains.
+users,view_sensitive,unimplemented,Registry and editor only. Existing application authorization remains.
+users,assign_role,unimplemented,Registry and editor only. Existing application authorization remains.
+users,assign_permission,unimplemented,Registry and editor only. Existing application authorization remains.
+users,suspend,unimplemented,Registry and editor only. Existing application authorization remains.
+users,reset_password,unimplemented,Registry and editor only. Existing application authorization remains.
+users,revoke_sessions,unimplemented,Registry and editor only. Existing application authorization remains.
+users,view_audit,unimplemented,Registry and editor only. Existing application authorization remains.
+settings,view,unimplemented,Registry and editor only. Existing application authorization remains.
+settings,edit,unimplemented,Registry and editor only. Existing application authorization remains.
+settings,manage,unimplemented,Registry and editor only. Existing application authorization remains.
+settings,view_sensitive,unimplemented,Registry and editor only. Existing application authorization remains.

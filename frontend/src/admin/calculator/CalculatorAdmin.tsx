@@ -21,7 +21,11 @@ const navGroups = [
 ] as const;
 type View = typeof navGroups[number]["views"][number][0];
 
-export default function CalculatorAdmin() {
+export default function CalculatorAdmin({ permissions }: { permissions: ReadonlySet<string> }) {
+  const canEdit = permissions.has("calculator.edit");
+  const canPublish = permissions.has("calculator.publish");
+  const canRestoreVersions = permissions.has("calculator.manage");
+  const canReadRecords = permissions.has("calculator.view_sensitive");
   const [view, setView] = useState<View>("overview");
   const [server, setServer] = useState<State | null>(null);
   const [config, setConfig] = useState<Config | null>(null);
@@ -58,12 +62,12 @@ export default function CalculatorAdmin() {
   }
 
   function saveDraft() {
-    if (!server || !config) return;
+    if (!server || !config || !canEdit) return;
     void run(() => calculatorAdminRequest("admin-save", { revision: server.draft.revision, config }), "تم حفظ المسودة. لن يراها الزوار حتى تنشرها.");
   }
 
   async function publish() {
-    if (!server || !config || issues.length || busy) return;
+    if (!server || !config || issues.length || busy || !canPublish || (dirty && !canEdit)) return;
     const changed = dirty;
     if (!await confirm({
       title: changed ? "حفظ ونشر التعديلات؟" : "نشر المسودة؟",
@@ -93,7 +97,7 @@ export default function CalculatorAdmin() {
   }
 
   async function restore(version: Version) {
-    if (!server) return;
+    if (!server || !canRestoreVersions) return;
     if (!await confirm({ title: "استعادة هذا الإصدار إلى المسودة؟", description: "سيستبدل هذا المسودة الحالية. راجع الإصدار المستعاد وانشره ليصبح مباشرًا.", confirmLabel: "استعادة إلى المسودة", cancelLabel: "إلغاء" })) return;
     await run(() => calculatorAdminRequest("admin-restore", { versionId: version.id, revision: server.draft.revision }), "تمت استعادة الإصدار إلى المسودة.");
   }
@@ -115,10 +119,10 @@ export default function CalculatorAdmin() {
       <div className="min-w-0"><h2 className="text-xl font-bold">حاسبة التكلفة</h2><p className="text-sm">{status}</p></div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="admin-button-secondary" disabled={busy} onClick={() => void refresh()}>تحديث</button>
-        <button type="button" className="admin-button-secondary" disabled={!dirty || busy} onClick={saveDraft}>حفظ المسودة</button>
-        <button type="button" className="admin-button-primary" disabled={!server || !config || busy || issues.length > 0} onClick={() => void publish()}>
+        {canEdit && <button type="button" className="admin-button-secondary" disabled={!dirty || busy} onClick={saveDraft}>حفظ المسودة</button>}
+        {canPublish && <button type="button" className="admin-button-primary" disabled={!server || !config || busy || issues.length > 0 || (dirty && !canEdit)} onClick={() => void publish()}>
           {dirty ? "حفظ ونشر" : "نشر المسودة"}
-        </button>
+        </button>}
       </div>
     </header>
     {error && <p role="alert" className="whitespace-pre-line border border-red-500/40 p-3 text-red-300">{error}</p>}
@@ -128,7 +132,7 @@ export default function CalculatorAdmin() {
       {navGroups.map((group) => <div key={group.title} className="grid gap-1.5">
         <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/35">{group.title}</p>
         <div className="flex flex-wrap gap-1.5">
-          {group.views.map(([key, label]) => <button type="button" aria-current={key === view ? "page" : undefined} key={key}
+          {group.views.filter(([key]) => canReadRecords || (key !== "quotations" && key !== "leads" && key !== "audit")).map(([key, label]) => <button type="button" aria-current={key === view ? "page" : undefined} key={key}
             className={key === view ? "admin-button-primary" : "admin-button-secondary"} onClick={() => setView(key)}>{label}</button>)}
         </div>
       </div>)}
@@ -136,20 +140,21 @@ export default function CalculatorAdmin() {
     {config && server && <fieldset disabled={busy} className="grid min-w-0 gap-4 border-0 p-0">
       {view === "overview" && <CalculatorOverview config={config} published={published} draftRevision={server.draft.revision}
         draftUpdatedAt={server.draft.updated_at} dirty={dirty} busy={busy} issues={issues}
-        onGo={(next) => setView(next)} onSave={saveDraft} onPublish={() => void publish()} />}
+        onGo={(next) => setView(next)} onSave={canEdit ? saveDraft : undefined}
+        onPublish={canPublish && (!dirty || canEdit) ? () => void publish() : undefined} />}
       {view === "versions" && <div className="grid gap-2">
         <h3 className="font-bold">سجل النشر</h3>
         <p className="text-sm text-white/50">كل مرة تنشر فيها تُحفظ نسخة يمكنك استعادتها لاحقًا إن حدث خطأ.</p>
         {!server.versions.length && <p>لم يتم نشر أي إصدار بعد.</p>}
         {server.versions.map((version) => <div key={version.id} className="flex flex-wrap items-center justify-between gap-3 border border-white/10 p-3">
           <div><p className="font-semibold">{version.status === "published" ? "منشور حاليًا" : "نسخة مؤرشفة"}</p><p className="break-all text-sm"><span dir="ltr">{version.id}</span> · {new Date(version.published_at ?? version.created_at).toLocaleString("ar-EG")}</p></div>
-          <button type="button" className="admin-button-secondary" onClick={() => void restore(version)}>استعادة للمسودة</button>
+          {canRestoreVersions && <button type="button" className="admin-button-secondary" onClick={() => void restore(version)}>استعادة للمسودة</button>}
         </div>)}
       </div>}
-      {isRecordView && <CalculatorRecords key={view} view={view as RecordView} />}
-      {editorViews.some(([key]) => key === view) && <CalculatorCurrencyProvider value={{ minorUnits: config.settings.minorUnits ?? 2, currency: config.settings.currency }}>
+      {isRecordView && (view === "analytics" || canReadRecords) && <CalculatorRecords key={view} view={view as RecordView} canEdit={canEdit} />}
+      {editorViews.some(([key]) => key === view) && <fieldset disabled={!canEdit && view !== "preview"} className="min-w-0 border-0 p-0"><CalculatorCurrencyProvider value={{ minorUnits: config.settings.minorUnits ?? 2, currency: config.settings.currency }}>
         <CalculatorEditors config={config} onChange={setConfig} view={view as EditorView} />
-      </CalculatorCurrencyProvider>}
+      </CalculatorCurrencyProvider></fieldset>}
     </fieldset>}
     {confirmDialog}
   </section>;

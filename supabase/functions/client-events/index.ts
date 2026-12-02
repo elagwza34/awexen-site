@@ -1,3 +1,4 @@
+import { hasStaffPermission } from "../_shared/staff-access.ts";
 import { corsHeaders, jsonResponse } from "../_shared/http.ts";
 import { supabaseSecretKey } from "../_shared/supabase-keys.ts";
 import { validTelemetryEvent } from "../_shared/telemetry-contract.ts";
@@ -21,8 +22,8 @@ Deno.serve(async (request) => {
       const authorization = request.headers.get("authorization") ?? "";
       if (!authorization.startsWith("Bearer ")) return jsonResponse(request, { error: "Sign in required" }, 401);
       const result = await db.auth.getUser(authorization.slice(7));
-      if (!result.data.user) return jsonResponse(request, { error: "Sign in required" }, 401);
-      if (!["owner", "admin"].includes(result.data.user.app_metadata?.role)) {
+      if (result.error || !result.data.user) return jsonResponse(request, { error: "Sign in required" }, 401);
+      if (!(await hasStaffPermission(authorization, "monitoring", "view"))) {
         return jsonResponse(request, { error: "Access denied" }, 403);
       }
       const rows = await db.from("awexen_telemetry_hourly")

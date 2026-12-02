@@ -52,26 +52,6 @@ export type Job = {
   updated_at: string;
 };
 
-export type Course = {
-  id: string;
-  slug: string;
-  title: string;
-  short_description: string;
-  description: string;
-  instructor: string;
-  delivery_mode: "online" | "onsite" | "hybrid" | "recorded";
-  level: "beginner" | "intermediate" | "advanced" | "all-levels";
-  duration: string;
-  price: number;
-  currency: string;
-  capacity: number | null;
-  starts_at: string | null;
-  featured_image: string | null;
-  status: PublishStatus;
-  created_at: string;
-  updated_at: string;
-};
-
 export type KnowledgeEntry = {
   id: string;
   title: string;
@@ -152,61 +132,6 @@ export const fallbackPosts: BlogPost[] = [
 /**
  * محتوى احتياطي يُعرض فقط عند تعذّر الوصول لقاعدة البيانات.
  * مُعلَّم بـ isFallback حتى لا يظهر للزوار كورسات مدفوعة قابلة للحجز فعليًا.
- */
-export type FallbackCourse = Course & { isFallback: true };
-
-export const fallbackCourses: FallbackCourse[] = [
-  {
-    id: "local-react-course",
-    slug: "frontend-foundations",
-    isFallback: true,
-    title: "أساسيات تطوير واجهات الويب",
-    short_description: "مسار تطبيقي لبناء واجهة متجاوبة باستخدام HTML وCSS وJavaScript وReact.",
-    description:
-      "تتعلم بناء الصفحات من الصفر، تنظيم المكونات، التعامل مع البيانات، وتحويل تصميم إلى واجهة تعمل على الهاتف والكمبيوتر. ينتهي المسار بمشروع عملي ومراجعة للكود.",
-    instructor: "فريق تطوير Awexen",
-    delivery_mode: "online",
-    level: "beginner",
-    duration: "8 أسابيع",
-    price: 1500,
-    currency: "جنيه",
-    capacity: 20,
-    starts_at: null,
-    featured_image: null,
-    status: "published",
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    id: "local-wordpress-course",
-    slug: "wordpress-business-sites",
-    isFallback: true,
-    title: "بناء وإدارة مواقع WordPress للشركات",
-    short_description: "من إعداد الاستضافة إلى إطلاق موقع شركة سريع وآمن وقابل للتحديث.",
-    description:
-      "تدريب عملي على إعداد WordPress، اختيار البنية المناسبة، إنشاء الصفحات، تحسين الأداء والنسخ الاحتياطي، مع شرح واضح لما يجب تجنبه في المواقع التجارية.",
-    instructor: "فريق WordPress في Awexen",
-    delivery_mode: "hybrid",
-    level: "beginner",
-    duration: "6 أسابيع",
-    price: 1500,
-    currency: "جنيه",
-    capacity: 15,
-    starts_at: null,
-    featured_image: null,
-    status: "published",
-    created_at: now,
-    updated_at: now,
-  },
-];
-
-/**
- * Minimal in-memory cache for public content.
- *
- * Every page used to refetch everything from Supabase on each mount, which
- * added up quickly under scraper traffic and pushed the origin into
- * rate-limit territory. Public content changes rarely, so a short TTL keeps
- * the numbers down without serving stale pricing.
  */
 type CacheEntry<T> = { value: T; expiresAt: number };
 const contentCache = new Map<string, CacheEntry<unknown>>();
@@ -446,11 +371,6 @@ async function listPublished<T>(table: string, orderColumn: string, fallback: T[
 
 export const loadBlogPosts = () => cached("blog_posts", () => listPublished<BlogPost>("blog_posts", "published_at", fallbackPosts));
 export const loadJobs = () => cached("jobs", () => listPublished<Job>("jobs", "created_at", []));
-export async function loadCourses(): Promise<Course[]> {
-  const courses = await cached("courses", () => listPublished<Course>("courses", "starts_at", fallbackCourses));
-  return courses.filter((course) => course.price > 0);
-}
-
 export async function loadKnowledge(): Promise<KnowledgeEntry[]> {
   return cached("ai_knowledge", async () => {
     if (!supabase) return [];
@@ -508,25 +428,10 @@ export async function submitJobApplication(payload: Record<string, unknown>) {
   if (error) throw error;
 }
 
-export async function submitCourseEnrollment(payload: Record<string, unknown>) {
-  if (!supabase) throw new Error("اتصال قاعدة البيانات غير مهيأ حاليًا.");
-  const { error } = await supabase.from("course_enrollments").insert(payload);
-  if (error) throw error;
-}
-
 export async function saveAiInquiry(payload: Record<string, unknown>) {
   if (!supabase) return;
   const { error } = await supabase.from("ai_inquiries").insert(payload);
   if (error) console.warn("[cms] ai_inquiries:", error.message);
-}
-
-/**
- * يُرجع true لو البيانات المعروضة من الـ fallback وليست من قاعدة البيانات.
- * يقبل أي شكل من بيانات الكورس (Course أو CheckoutCourse من الـ API).
- * يُستخدم في صفحات الحجز لمنع عرض زرار "احجز الآن" على كورس وهمي.
- */
-export function isFallbackCourse(course: object | null | undefined): boolean {
-  return Boolean(course && (course as { isFallback?: unknown }).isFallback === true);
 }
 
 export function matchKnowledge(question: string, entries: KnowledgeEntry[]) {

@@ -8,21 +8,18 @@ import {
   readJson,
   requestId,
 } from "../_shared/http.ts";
-import { supabasePublishableKey, supabaseSecretKey } from "../_shared/supabase-keys.ts";
+import { supabasePublishableKey } from "../_shared/supabase-keys.ts";
 import { loadAiChatConfig } from "../_shared/aiChatConfig.ts";
 
-const ALLOWED_ROLES = ["owner", "admin"];
 const DEFAULT_TEST_PROMPT = "اكتب جملة عربية قصيرة تؤكد أن الاتصال يعمل.";
 
-/** الاختبار متاح لمالك/مدير الموقع فقط، وبنتحقق من الدور في جدول profiles. */
 async function requireAiAdmin(request: Request): Promise<void> {
   const token = (request.headers.get("authorization") ?? "").match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) throw new HttpError(401, "سجّل الدخول إلى لوحة الإدارة أولًا.");
 
   const url = Deno.env.get("SUPABASE_URL")?.trim();
   const anonKey = supabasePublishableKey();
-  const serviceKey = supabaseSecretKey();
-  if (!url || !anonKey || !serviceKey) throw new HttpError(500, "إعدادات Supabase غير مكتملة.");
+  if (!url || !anonKey) throw new HttpError(500, "إعدادات Supabase غير مكتملة.");
 
   const auth = createClient(url, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -31,16 +28,8 @@ async function requireAiAdmin(request: Request): Promise<void> {
   const { data: userData, error: userError } = await auth.auth.getUser(token);
   if (userError || !userData.user) throw new HttpError(401, "جلسة الإدارة غير صالحة.");
 
-  const admin = createClient(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: profile, error: profileError } = await admin
-    .from("profiles")
-    .select("role,is_active")
-    .eq("user_id", userData.user.id)
-    .maybeSingle();
-  if (profileError) throw new HttpError(500, "تعذّر التحقق من صلاحية الإدارة.");
-  if (!profile?.is_active || !ALLOWED_ROLES.includes(String(profile.role))) {
+  const access = await auth.rpc("awexen_has_all_permissions", { requested_module: "ai", requested_actions: ["view", "manage"] });
+  if (access.error || access.data !== true) {
     throw new HttpError(403, "لا تملك صلاحية إدارة المساعد الذكي.");
   }
 }

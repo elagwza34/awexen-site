@@ -1,74 +1,28 @@
-import type { Session } from "@supabase/supabase-js";
-import type { CurrentLmsUser } from "./lms";
+﻿import type { Session } from "@supabase/supabase-js";
+import type { AdminRole } from "../admin/types";
 
-export const ADMIN_APP_ROLES = ["owner", "admin", "editor", "hr", "support"] as const;
-
-export type AdminAppRole = (typeof ADMIN_APP_ROLES)[number];
-export type DashboardRole = "admin" | "instructor" | "student";
+const STAFF_ROLES: AdminRole[] = ["owner", "admin", "editor", "hr", "support"];
 
 export type DashboardAccess = {
-  role: DashboardRole;
-  path: "/awexen" | "/instructor" | "/learn";
-  adminRole: AdminAppRole | null;
-  lmsUser: CurrentLmsUser | null;
+  role: "admin" | "public";
+  path: "/awexen" | "/";
+  adminRole: AdminRole | null;
 };
 
-export function isAdminAppRole(value: unknown): value is AdminAppRole {
-  return ADMIN_APP_ROLES.includes(String(value) as AdminAppRole);
-}
-
-export function resolveDashboardAccess(
-  session: Session,
-  lmsUser: CurrentLmsUser | null,
-): DashboardAccess {
-  const metadataRole = session.user.app_metadata.role;
-  const adminRole = isAdminAppRole(metadataRole) ? metadataRole : null;
-  const adminMembership = lmsUser?.memberships.find((membership) =>
-    ["organization_admin", "lms_manager", "support_agent"].includes(membership.role),
-  );
-
-  if (lmsUser?.platform_role === "super_admin" || adminRole || adminMembership) {
-    const membershipAdminRole: AdminAppRole | null = adminMembership?.role === "organization_admin"
-      ? "admin"
-      : adminMembership?.role === "lms_manager"
-        ? "editor"
-        : adminMembership?.role === "support_agent"
-          ? "support"
-          : null;
-    return {
-      role: "admin",
-      path: "/awexen",
-      adminRole: lmsUser?.platform_role === "super_admin" ? "owner" : adminRole ?? membershipAdminRole ?? "admin",
-      lmsUser,
-    };
-  }
-
-  if (lmsUser?.memberships.some((membership) => membership.role === "instructor")) {
-    return { role: "instructor", path: "/instructor", adminRole: null, lmsUser };
-  }
-
-  return { role: "student", path: "/learn", adminRole: null, lmsUser };
-}
-
 export async function loadDashboardAccess(session: Session): Promise<DashboardAccess> {
-  try {
-    // الـ LMS والسوبابيز بيتحمّلوا عند الحاجة فقط عشان ما يدخلوش في تحميل الصفحة الأولى.
-    const { loadCurrentLmsUser } = await import("./lms");
-    return resolveDashboardAccess(session, await loadCurrentLmsUser());
-  } catch (error) {
-    // CMS admins can still reach the admin panel if the LMS function is
-    // temporarily unavailable; learning roles never fall back to metadata.
-    if (isAdminAppRole(session.user.app_metadata.role)) {
-      return resolveDashboardAccess(session, null);
-    }
-    throw error;
+  const { supabase } = await import("./supabase");
+  if (!supabase) throw new Error("Authentication unavailable");
+  const profile = await supabase.from("profiles").select("role").eq("user_id", session.user.id).maybeSingle();
+  if (profile.error) throw profile.error;
+  const role = profile.data?.role as AdminRole | undefined;
+  if (role && STAFF_ROLES.includes(role)) {
+    const verified = await supabase.rpc("has_awexen_role", { allowed_roles: [role] });
+    if (verified.error) throw verified.error;
+    if (verified.data === true) return { role: "admin", path: "/awexen", adminRole: role };
   }
-}
-
-export function pathMatchesDashboardRole(pathname: string, role: DashboardRole) {
-  if (role === "admin") return pathname === "/awexen" || pathname.startsWith("/awexen/");
-  if (role === "instructor") return pathname === "/instructor" || pathname.startsWith("/instructor/");
-  return pathname === "/learn"
-    || pathname.startsWith("/learn/")
-    || pathname.startsWith("/checkout/");
+  const granted = await supabase.rpc("awexen_has_any_dashboard_access");
+  if (granted.error) throw granted.error;
+  return granted.data === true
+    ? { role: "admin", path: "/awexen", adminRole: "viewer" }
+    : { role: "public", path: "/", adminRole: null };
 }
