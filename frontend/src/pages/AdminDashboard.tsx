@@ -325,7 +325,7 @@ export default function AdminDashboard({ userId }: { userId: string }) {
           {active === "portfolio" && <ResourceManager definition={resources.portfolio} draftOwnerId={userId} />}
           {(active === "blog" || active === "jobs") && <ResourceManager key={active} definition={resources[active]} draftOwnerId={userId}
             access={{ create: permissions.has(`${active}.create`), edit: permissions.has(`${active}.edit`), delete: permissions.has(`${active}.delete`), publish: permissions.has(`${active}.publish`) }} />}
-          {active === "clients" && <CrmWorkspace role={role} userId={userId} />}
+          {active === "clients" && <CrmWorkspace permissions={permissions} userId={userId} />}
           {active === "offers" && <OffersPanel access={{ create: permissions.has("offers.create"), edit: permissions.has("offers.edit"), delete: permissions.has("offers.delete"), publish: permissions.has("offers.publish") }} />}
           {active === "trusted_logos" && <ResourceManager definition={resources.trusted_logos} draftOwnerId={userId} />}
           {active === "knowledge" && <KnowledgeManager userId={userId} />}

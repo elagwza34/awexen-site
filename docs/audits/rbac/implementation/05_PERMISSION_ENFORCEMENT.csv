@@ -42,14 +42,14 @@ newsletter,view,partial,Dashboard requires view and sensitive grants; Data API a
 newsletter,edit,partial,Data API update policy gated; no corresponding control in existing dashboard panel.
 newsletter,delete,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
 newsletter,view_sensitive,partial,Dashboard requires view and sensitive grants; Data API and deletion RPC gated; dedicated action fixture coverage incomplete.
-clients,view,unimplemented,Registry and editor only. Existing application authorization remains.
-clients,create,unimplemented,Registry and editor only. Existing application authorization remains.
-clients,edit,unimplemented,Registry and editor only. Existing application authorization remains.
-clients,delete,unimplemented,Registry and editor only. Existing application authorization remains.
-clients,export,unimplemented,Registry and editor only. Existing application authorization remains.
-clients,manage,unimplemented,Registry and editor only. Existing application authorization remains.
-clients,view_sensitive,unimplemented,Registry and editor only. Existing application authorization remains.
-clients,view_financial,unimplemented,Registry and editor only. Existing application authorization remains.
+clients,view,implemented,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
+clients,create,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
+clients,edit,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
+clients,delete,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
+clients,export,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
+clients,manage,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
+clients,view_sensitive,implemented,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
+clients,view_financial,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
 portfolio,view,unimplemented,Registry and editor only. Existing application authorization remains.
 portfolio,create,unimplemented,Registry and editor only. Existing application authorization remains.
 portfolio,edit,unimplemented,Registry and editor only. Existing application authorization remains.

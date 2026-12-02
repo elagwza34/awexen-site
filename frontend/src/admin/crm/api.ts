@@ -13,13 +13,25 @@ export async function fetchRows<T>(table: string, order = 'created_at'): Promise
 }
 export async function loadCrm(): Promise<CrmData> {
   const [clients,deals,tasks,activities,payments,contacts,members,invoices] = await Promise.all([
-    fetchRows<CrmData['clients'][number]>('clients'), fetchRows<CrmData['deals'][number]>('crm_deals'),
+    fetchRows<CrmData['clients'][number]>('awexen_crm_client_directory'), fetchRows<CrmData['deals'][number]>('crm_deals'),
     fetchRows<CrmData['tasks'][number]>('crm_tasks'), fetchRows<CrmData['activities'][number]>('crm_activities'),
     fetchRows<CrmData['payments'][number]>('crm_payments'), fetchRows<CrmData['contacts'][number]>('crm_contacts'),
     fetchRows<CrmData['members'][number]>('profiles'),
     fetchRows<CrmData['invoices'][number]>('crm_invoices'),
   ]);
   return {clients,deals,tasks,activities,payments,contacts,invoices,members:members.filter(m=>m.is_active && ['owner','admin','support'].includes(m.role))};
+}
+
+export async function loadCrmExport<T>(kind: "clients" | "deals"): Promise<T[]> {
+  if (!supabase) throw new Error("Supabase unavailable");
+  const rpc = kind === "clients" ? "awexen_crm_export_clients" : "awexen_crm_export_deals";
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const result = await supabase.rpc(rpc).order("id").range(offset, offset + 499);
+    if (result.error) throw result.error;
+    rows.push(...(result.data ?? []) as T[]);
+    if (!result.data || result.data.length < 500) return rows;
+  }
 }
 export async function saveRecord(table: string, values: Record<string,unknown>, id?: string) {
   if(!supabase) throw new Error('اتصال قاعدة البيانات غير مهيأ.');
