@@ -12,6 +12,9 @@ set local role authenticated;
 set local fixture.uid = '00000000-0000-4000-8000-000000000121';
 set local fixture.jwt = '{"session_id":"00000000-0000-4000-8000-000000000123"}';
 do $$ begin
+ if not public.awexen_has_all_permissions('users',array['create','reset_password']) then
+   raise exception 'Expected protected provisioning and recovery grants for owner';
+ end if;
  perform public.awexen_rbac_save_employee(
    '00000000-0000-4000-8000-000000000122','Fixture reader',
    public.awexen_rbac_save_role(null,'Fixture sprint reader','["knowledge.view"]'),
@@ -27,6 +30,9 @@ set local fixture.jwt = '{"session_id":"00000000-0000-4000-8000-000000000124"}';
 do $$ begin
  if not public.awexen_has_permission('knowledge','view') or public.awexen_has_permission('knowledge','create') then
    raise exception 'Expected inherited read and denied create';
+ end if;
+ if public.awexen_has_permission('users','create') or public.awexen_has_permission('users','reset_password') then
+   raise exception 'A custom read role unexpectedly permits provisioning or recovery';
  end if;
 end $$;
 set local fixture.uid = '00000000-0000-4000-8000-000000000121';

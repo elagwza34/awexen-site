@@ -372,7 +372,7 @@ export default function AdminDashboard({ userId }: { userId: string }) {
 
           {active === "pricing" && <PricingSettingsPanel canEdit={permissions.has("pricing.edit")} />}
           {active === "users" && <UsersPanel />}
-          {active === "users" && role === "owner" && <PermissionManager />}
+          {active === "users" && role === "owner" && <PermissionManager permissions={permissions} />}
           {active === "settings" && <SiteSettingsPanel canEdit={permissions.has("settings.edit")}
             canViewSensitive={permissions.has("settings.view_sensitive")} canManage={permissions.has("settings.manage")} />}
         </main>

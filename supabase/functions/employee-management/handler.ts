@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.112.4";
 import { corsHeaders, jsonResponse } from "../_shared/http.ts";
 import { supabasePublishableKey, supabaseSecretKey } from "../_shared/supabase-keys.ts";
-import { hasStaffRole } from "../_shared/staff-access.ts";
+import { hasStaffPermission, hasStaffRole } from "../_shared/staff-access.ts";
 
 export async function handleEmployeeRequest(request: Request): Promise<Response> {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request) });
@@ -26,6 +26,9 @@ export async function handleEmployeeRequest(request: Request): Promise<Response>
   });
 
   if (payload?.action === "invite") {
+    if (!(await hasStaffPermission(authorization, "users", "create"))) {
+      return jsonResponse(request, { error: "Employee creation permission required" }, 403);
+    }
     const name = typeof payload.name === "string" ? payload.name.trim() : "";
     const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
     if (!name || name.length > 180 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -49,6 +52,9 @@ export async function handleEmployeeRequest(request: Request): Promise<Response>
   }
 
   if (payload?.action === "reset") {
+    if (!(await hasStaffPermission(authorization, "users", "reset_password"))) {
+      return jsonResponse(request, { error: "Employee password reset permission required" }, 403);
+    }
     const directory = await actor.rpc("awexen_rbac_directory");
     if (directory.error) return jsonResponse(request, { error: "Employee access unavailable" }, 403);
     const employee = (directory.data?.employees as { id: string; role: string; email: string }[] | undefined)

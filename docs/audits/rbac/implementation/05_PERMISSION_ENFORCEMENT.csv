@@ -91,14 +91,14 @@ pricing,view,implemented,Staff dashboard RPC and public terms compatibility veri
 pricing,edit,implemented,"Dashboard form, guarded update RPC, direct browser table writes revoked"
 pricing,view_financial,non_applicable,Existing installment terms are deliberately public and no private financial projection was found.
 users,view,unimplemented,Registry and editor only. Existing application authorization remains.
-users,create,unimplemented,Registry and editor only. Existing application authorization remains.
+users,create,partial,Owner session and action checked in UI and Edge. Positive grant and restricted actor checked in employee fixture. Managed Auth and SMTP still pending.
 users,edit,unimplemented,Registry and editor only. Existing application authorization remains.
 users,manage,unimplemented,Registry and editor only. Existing application authorization remains.
 users,view_sensitive,unimplemented,Registry and editor only. Existing application authorization remains.
 users,assign_role,unimplemented,Registry and editor only. Existing application authorization remains.
 users,assign_permission,unimplemented,Registry and editor only. Existing application authorization remains.
 users,suspend,unimplemented,Registry and editor only. Existing application authorization remains.
-users,reset_password,unimplemented,Registry and editor only. Existing application authorization remains.
+users,reset_password,partial,Owner session and action checked in UI and Edge. Positive grant and restricted actor checked in employee fixture. Managed Auth and SMTP still pending.
 users,revoke_sessions,unimplemented,Registry and editor only. Existing application authorization remains.
 users,view_audit,unimplemented,Registry and editor only. Existing application authorization remains.
 settings,view,implemented,"Administrative read/write RPCs; tracking controls, direct write removal and public projection verified locally."

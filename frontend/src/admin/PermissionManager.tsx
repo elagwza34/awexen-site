@@ -39,7 +39,7 @@ const actions: Record<string, string> = {
 };
 const format = (key: string) => key.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
 
-export default function PermissionManager() {
+export default function PermissionManager({ permissions }: { permissions: ReadonlySet<string> }) {
   const { lang, pick } = useLanguage();
   const [directory, setDirectory] = useState<Directory | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -133,7 +133,7 @@ export default function PermissionManager() {
       {error && <p role="alert" className="text-red-300">{error}</p>}
       {success && <p role="status" className="text-emerald-300">{success}</p>}
       <p className="text-sm text-white/60">{pick("تُطبّق الصلاحيات التفصيلية حاليًا على إجراءات محددة في المراقبة والحاسبة والتسعير.", "Granular enforcement currently applies to selected Monitoring, Calculator, and Pricing actions.")}</p>
-      <form className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(event) => {
+      {permissions.has("users.create") && <form className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(event) => {
         event.preventDefault();
         void perform(async () => {
           const result = await supabase?.functions.invoke("employee-management", {
@@ -147,7 +147,7 @@ export default function PermissionManager() {
         <input required maxLength={180} aria-label={pick("اسم الموظف", "Employee name")} placeholder={pick("اسم الموظف", "Employee name")} className={inputClass} value={inviteName} onChange={(event) => setInviteName(event.target.value)} />
         <input required type="email" aria-label={pick("بريد الموظف", "Employee email")} placeholder={pick("بريد الموظف", "Employee email")} className={inputClass} value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} />
         <button disabled={busy} className="admin-button-primary">{pick("إرسال دعوة", "Invite employee")}</button>
-      </form>
+      </form>}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-2">
@@ -170,13 +170,13 @@ export default function PermissionManager() {
                   if (!result || result.error) throw new Error(result?.error?.message);
                 }, pick("تم إلغاء جلسات الإدارة.", "Staff sessions revoked."));
               }}>{pick("إلغاء جلسات الإدارة", "Revoke staff sessions")}</button>
-              <button type="button" disabled={busy || item.role === "owner"} className="admin-button-secondary" onClick={() => {
+              {permissions.has("users.reset_password") && <button type="button" disabled={busy || item.role === "owner"} className="admin-button-secondary" onClick={() => {
                 if (!window.confirm(pick("إرسال رسالة إعادة تعيين كلمة المرور؟", "Send a password reset email?"))) return;
                 void perform(async () => {
                   const result = await supabase?.functions.invoke("employee-management", { body: { action: "reset", employeeId: item.id } });
                   if (!result || result.error) throw new Error(pick("تعذّر إرسال الرسالة.", "Could not send the reset email."));
                 }, pick("تم إرسال رسالة إعادة التعيين.", "Reset email sent."));
-              }}>{pick("إعادة تعيين كلمة المرور", "Reset password")}</button>
+              }}>{pick("إعادة تعيين كلمة المرور", "Reset password")}</button>}
             </li>)}
             {employees.length === 0 && <li>{pick("لا يوجد موظفون مطابقون.", "No matching employees.")}</li>}
           </ul>
