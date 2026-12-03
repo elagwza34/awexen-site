@@ -69,31 +69,31 @@ export default function PortfolioPage() {
               return (
               <Reveal key={`${p.id ?? p.slug ?? p.title}-${filter}`} delay={(i % 3) * 80}>
                 <Spotlight className="group flex h-full flex-col overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-[var(--shadow-soft)] transition-all duration-400 hover:-translate-y-2 hover:border-brand-500/40 hover:shadow-[var(--shadow-lift)]">
-                  <div className="relative aspect-16/10 bg-ink-100 overflow-hidden">
-                    {p.site ? (
-                      <a href={p.site} target="_blank" rel="noreferrer" className="block h-full">
-                        <SmartImage
-                          src={p.image}
-                          alt={projectTitle}
-                          label={projectTitle}
-                          fallbackClass={p.accent}
-                          className="h-full w-full object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.08]"
-                        />
-                      </a>
-                    ) : (
-                      <SmartImage
-                        src={p.image}
-                        alt={projectTitle}
-                        label={projectTitle}
-                        fallbackClass={p.accent}
-                        className="h-full w-full object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.08]"
-                      />
-                    )}
+                  <div className="relative aspect-16/10 overflow-hidden bg-ink-100">
+                    <SmartImage
+                      src={p.image}
+                      alt={projectTitle}
+                      label={projectTitle}
+                      fallbackClass={p.accent}
+                      className="h-full w-full object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.08]"
+                    />
                     <div className="absolute inset-0 bg-gradient-to-t from-ink-950/90 via-ink-950/20 to-transparent opacity-0 transition-opacity duration-400 group-hover:opacity-100" />
 
                     <span className="absolute right-3 top-3 rounded-full bg-white/92 px-3 py-1 text-[11.5px] font-bold text-ink-700 backdrop-blur">
                       {projectTag}
                     </span>
+
+                    <div className="absolute inset-x-0 bottom-0 flex translate-y-5 gap-2 p-4 opacity-0 transition-all duration-400 group-hover:translate-y-0 group-hover:opacity-100">
+                      {p.site && <a
+                        href={p.site}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-[12.5px] font-bold text-white hover:bg-brand-400"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        {t("portfolio.visitSite")}
+                      </a>}
+                    </div>
                   </div>
 
                   <div className="flex flex-1 flex-col p-5">
@@ -103,26 +103,13 @@ export default function PortfolioPage() {
                     <p className="mt-1.5 flex-1 text-[14px] leading-7 text-ink-500">
                       {pick(p.desc, p.descEn ?? "")}
                     </p>
-                    <div className="mt-4 flex items-center gap-2 border-t border-ink-100 pt-4">
-                      {p.slug && <Link
-                        to={`/portfolio/${p.slug}`}
-                        className="inline-flex items-center gap-1.5 border-t border-ink-100 pt-4 text-[13.5px] font-bold text-brand-600"
-                      >
-                        {t("portfolio.details")}
-                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-                      </Link>}
-                      {p.site && (
-                        <a
-                          href={p.site}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-lg bg-orange-500 px-3 py-1.5 text-[12px] font-bold text-white hover:bg-orange-600 transition-colors"
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                          {t("portfolio.visitSite")}
-                        </a>
-                      )}
-                    </div>
+                    {p.slug && <Link
+                      to={`/portfolio/${p.slug}`}
+                      className="mt-4 inline-flex items-center gap-1.5 border-t border-ink-100 pt-4 text-[13.5px] font-bold text-brand-600"
+                    >
+                      {t("portfolio.details")}
+                      <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
+                    </Link>}
                   </div>
                 </Spotlight>
               </Reveal>

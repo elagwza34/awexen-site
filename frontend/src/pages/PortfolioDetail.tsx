@@ -89,37 +89,24 @@ export default function PortfolioDetail() {
           { label: title },
         ]}
       >
+        {project.site && (
+          <a href={project.site} target="_blank" rel="noreferrer" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3.5 text-[14px] font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-400">
+            {t("portfolio.viewWebsite")} <ExternalLink className="h-4 w-4" />
+          </a>
+        )}
       </PageHero>
 
       <section className="bg-white section-y">
         <div className="container-x">
           <Reveal>
-            <div className="overflow-hidden rounded-3xl border border-ink-100 bg-ink-50 shadow-[var(--shadow-soft)] relative">
-              {project.site ? (
-                <a href={project.site} target="_blank" rel="noreferrer" className="block">
-                  <SmartImage
-                    src={project.image}
-                    alt={`${t("portfolio.screenshotOf")} ${title}`}
-                    label={title}
-                    fallbackClass={project.accent}
-                    className="aspect-[16/9] w-full object-cover object-top"
-                  />
-                </a>
-              ) : (
-                <SmartImage
-                  src={project.image}
-                  alt={`${t("portfolio.screenshotOf")} ${title}`}
-                  label={title}
-                  fallbackClass={project.accent}
-                  className="aspect-[16/9] w-full object-cover object-top"
-                />
-              )}
-              {project.site && (
-                <a href={project.site} target="_blank" rel="noreferrer" className="absolute right-4 bottom-4 flex items-center gap-1.5 rounded-lg bg-orange-500 px-3.5 py-2 text-[12.5px] font-bold text-white hover:bg-orange-600 transition-colors z-50">
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  {t("portfolio.viewWebsite")}
-                </a>
-              )}
+            <div className="overflow-hidden rounded-3xl border border-ink-100 bg-ink-50 shadow-[var(--shadow-soft)]">
+              <SmartImage
+                src={project.image}
+                alt={`${t("portfolio.screenshotOf")} ${title}`}
+                label={title}
+                fallbackClass={project.accent}
+                className="aspect-[16/9] w-full object-cover object-top"
+              />
             </div>
           </Reveal>
 
