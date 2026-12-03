@@ -45,24 +45,25 @@ export async function handleAdmin(db: Database, request: Request, action: string
     return { metrics: result.data };
   }
   if (action === "admin-records") {
+    const view = body.view;
+    if (view !== "quotations" && view !== "leads" && view !== "audit") {
+      throw new ApiError(400, "invalid_view", "Choose a calculator records view.");
+    }
     const offset = body.offset ?? 0;
     if (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0 || offset > Number.MAX_SAFE_INTEGER - 100) {
       throw new ApiError(400, "invalid_offset", "Invalid records page.");
     }
-    const [quotations, leads, audit] = await Promise.all([
-      db.from("calculator_quotations").select("id,reference,project_id,created_at,valid_until,snapshot")
-        .order("created_at", { ascending: false }).order("id").range(offset, offset + 100),
-      db.from("calculator_leads").select("id,quotation_id,quote_request_id,details,status,created_at,updated_at,quotation:calculator_quotations(reference)")
-        .order("created_at", { ascending: false }).order("id").range(offset, offset + 100),
-      db.from("calculator_audit").select("id,actor_id,action,revision,version_id,created_at")
-        .order("created_at", { ascending: false }).order("id").range(offset, offset + 100),
-    ]);
-    if (quotations.error) sqlError(quotations.error);
-    if (leads.error) sqlError(leads.error);
-    if (audit.error) sqlError(audit.error);
+    const columns = {
+      quotations: "id,reference,project_id,created_at,valid_until,snapshot",
+      leads: "id,quotation_id,quote_request_id,details,status,created_at,updated_at,quotation:calculator_quotations(reference)",
+      audit: "id,actor_id,action,revision,version_id,created_at",
+    };
+    const result = await db.from(`calculator_${view}`).select(columns[view])
+      .order("created_at", { ascending: false }).order("id").range(offset, offset + 100);
+    if (result.error) sqlError(result.error);
     return {
-      quotations: quotations.data.slice(0, 100), leads: leads.data.slice(0, 100), audit: audit.data.slice(0, 100),
-      more: { quotations: quotations.data.length > 100, leads: leads.data.length > 100, audit: audit.data.length > 100 },
+      quotations: [], leads: [], audit: [], [view]: result.data.slice(0, 100),
+      more: { quotations: false, leads: false, audit: false, [view]: result.data.length > 100 },
     };
   }
   if (action === "admin-lead-status") {

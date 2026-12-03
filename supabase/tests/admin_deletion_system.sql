@@ -4,6 +4,16 @@
 
 begin;
 
+insert into auth.users(id) values
+ ('00000000-0000-4000-8000-0000000000aa'), ('00000000-0000-4000-8000-0000000000bb');
+insert into public.profiles(user_id, role, is_active) values
+ ('00000000-0000-4000-8000-0000000000aa','admin',true),
+ ('00000000-0000-4000-8000-0000000000bb','support',true)
+on conflict (user_id) do update set role=excluded.role, is_active=excluded.is_active;
+insert into auth.sessions(id, user_id, created_at) values
+ ('00000000-0000-4000-8000-0000000000ab','00000000-0000-4000-8000-0000000000aa',clock_timestamp()),
+ ('00000000-0000-4000-8000-0000000000bc','00000000-0000-4000-8000-0000000000bb',clock_timestamp());
+
 do $$
 begin
   if to_regprocedure('public.awexen_admin_delete_records(text,text[],text)') is null
@@ -40,6 +50,7 @@ do $$
 begin
   perform set_config('request.jwt.claims', jsonb_build_object(
     'sub', '00000000-0000-4000-8000-0000000000aa',
+    'session_id', '00000000-0000-4000-8000-0000000000ab',
     'role', 'authenticated',
     'email', 'delete-admin@example.invalid',
     'app_metadata', jsonb_build_object('role', 'admin')
@@ -165,6 +176,7 @@ do $$
 begin
   perform set_config('request.jwt.claims', jsonb_build_object(
     'sub', '00000000-0000-4000-8000-0000000000bb',
+    'session_id', '00000000-0000-4000-8000-0000000000bc',
     'role', 'authenticated',
     'email', 'delete-support@example.invalid',
     'app_metadata', jsonb_build_object('role', 'support')

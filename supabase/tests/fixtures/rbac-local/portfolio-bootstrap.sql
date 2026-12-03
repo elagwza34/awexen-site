@@ -1,4 +1,4 @@
-﻿create table public.portfolio_projects (id integer primary key, title text not null, status text not null);
+﻿create table public.portfolio_projects (id integer primary key, title text not null, status text not null, image_url text not null default '');
 alter table public.portfolio_projects enable row level security;
 alter table public.portfolio_categories enable row level security;
 grant select on public.portfolio_projects,public.portfolio_categories to anon,authenticated;

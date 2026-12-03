@@ -175,6 +175,7 @@ export const resources = {
   },
   trusted_logos: {
     table: "trusted_logos",
+    readRpc: "awexen_list_admin_trusted_logos",
     title: "لوجوهات العملاء الموثوقة",
     singular: "لوجو",
     description: "أضف لوجوهات العملاء الذين تثق بهم وأظهرهم في قسم «عملاء نفتخر بها» على الصفحة الرئيسية.",

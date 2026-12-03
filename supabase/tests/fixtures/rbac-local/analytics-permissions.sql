@@ -24,4 +24,13 @@ do $$ begin
    raise exception 'Viewer unexpectedly received analytics view';
  end if;
 end $$;
+reset role;
+insert into private.awexen_employee_permissions values
+ ('00000000-0000-4000-8000-000000000212','analytics','view',true);
+set local role authenticated;
+do $$ begin
+ if not public.awexen_has_any_dashboard_access() then
+   raise exception 'Analytics-only staff cannot reach the dashboard';
+ end if;
+end $$;
 rollback;

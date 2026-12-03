@@ -8,7 +8,7 @@ messages,view_sensitive,implemented,"Dashboard and trusted inbox enforcement ver
 support,view,implemented,"Dashboard and scoped agent RPCs; independent listing, reply and status fixtures."
 support,create,implemented,"Dashboard and scoped agent RPCs; independent listing, reply and status fixtures."
 support,edit,implemented,"Dashboard and scoped agent RPCs; independent listing, reply and status fixtures."
-support,manage,partial,Scoped settings/subscription RPCs and service-only recipient filtering; actual delivery still needs isolated staging.
+support,manage,implemented,"SQL fixture verifies configuration and subscription writes require manage, deny cross-owner endpoint takeover, and filter service recipients after revocation. Hosted Web Push delivery pending."
 support,view_sensitive,implemented,"Dashboard and scoped agent RPCs; independent listing, reply and status fixtures."
 quotes,view,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
 quotes,edit,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
@@ -16,14 +16,14 @@ quotes,delete,implemented,"Dashboard and direct Data API boundaries, dedicated p
 quotes,export,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
 quotes,view_sensitive,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
 quotes,view_financial,implemented,"Dashboard and direct Data API boundaries, dedicated print RPC, guarded archival and deletion; disposable quote fixture."
-calculator,view,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
-calculator,create,partial,Draft save/restore checks structural grants against a revision-checked snapshot. Separate add or remove controls and a guarded draft editor use the same structure checks as save. Authenticated Edge integration verification remains.
-calculator,edit,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
-calculator,delete,partial,Draft save/restore checks structural grants against a revision-checked snapshot. Separate add or remove controls and a guarded draft editor use the same structure checks as save. Authenticated Edge integration verification remains.
-calculator,publish,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
-calculator,manage,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
-calculator,view_sensitive,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
-calculator,view_financial,partial,Dashboard controls and scoped Edge action combination; shared payload and end-to-end action gaps remain.
+calculator,view,implemented,"Dashboard and all admin Edge actions check view. Deno matrix rejects missing view; PostgreSQL denies browser table and internal RPC access."
+calculator,create,implemented,"Editor create/duplicate and revision-checked save/restore require create for structural additions. Deno verifies denied and accepted additions and restore."
+calculator,edit,implemented,"Editor and Edge gate draft saves and lead status mutations. Deno matrix tests both independently; database writes are service only."
+calculator,delete,implemented,"Removal/archive require delete in editor and revision-checked Edge draft save. Deno verifies denied and accepted removal; PostgreSQL denies browser write access."
+calculator,publish,implemented,"Edge checks publish independently and validates the revision and config before publication. Deno matrix and disposable PostgreSQL publish regression pass."
+calculator,manage,implemented,"Version restoration requires manage independently of edit, plus structural grants when needed. Deno and PostgreSQL restoration checks pass."
+calculator,view_sensitive,implemented,"Records read and lead updates require sensitive view. Edge returns only the selected record set; missing grant denied across all three views."
+calculator,view_financial,implemented,"Dashboard draft, analytics, records, publish and restore require financial view. Deno matrix rejects each financial grant omission; public projections and private ACL tests pass."
 offers,view,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
 offers,create,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
 offers,edit,implemented,"Dashboard controls, restrictive Data API policies and publication trigger; draft and exact published-link fixture."
@@ -40,28 +40,28 @@ newsletter,delete,implemented,"Dashboard and trusted inbox enforcement verified 
 newsletter,view_sensitive,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
 clients,view,implemented,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
 clients,create,implemented,Client creation RLS and intake-source guard with source read permission and existence checks exercised in CRM fixtures.
-clients,edit,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
-clients,delete,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
+clients,edit,implemented,"CRM controls require edit. crm-print-intake.sql verifies explicit deny overrides inherited admin edit, and permitted profile and invoice updates."
+clients,delete,implemented,"Archive and payment deletion are gated. crm-permissions.sql tests archive and crm-print-intake.sql verifies denial/inheritance for payment deletion."
 clients,export,implemented,Protected CRM CSV and invoice print RPCs; finance and export permission combinations covered by fixtures.
-clients,manage,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
+clients,manage,implemented,"Invoice and payment mutations require manage in addition to action and financial read. crm-print-intake.sql verifies denied and permitted invoice mutation."
 clients,view_sensitive,implemented,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
-clients,view_financial,partial,"Dashboard navigation, scoped CRM RLS and disposable fixture; remaining action-level verification and invoice print/source operations are tracked in the post-removal progress report."
+clients,view_financial,implemented,"CRM projections and RLS preserve private financial rows and legacy column ACLs. Fixtures test denied and inherited invoice read and authorized export/print."
 portfolio,view,implemented,Dashboard controls and restrictive Data API checks; independent publication fixture and public reads preserved.
 portfolio,create,implemented,Dashboard controls and restrictive Data API checks; independent publication fixture and public reads preserved.
 portfolio,edit,implemented,Dashboard controls and restrictive Data API checks; independent publication fixture and public reads preserved.
 portfolio,delete,implemented,Dashboard controls and restrictive Data API checks; independent publication fixture and public reads preserved.
 portfolio,publish,implemented,Dashboard controls and restrictive Data API checks; independent publication fixture and public reads preserved.
-portfolio,manage,partial,Category and owned project-media ACL; shared bucket and historic path verification pending.
+portfolio,manage,implemented,"Category writes and owned project-media paths require manage. Referenced legacy Storage paths also require manage; SQL verifies positive, negative and unrelated CMS writes."
 blog,view,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
 blog,create,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
 blog,edit,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
 blog,delete,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
 blog,publish,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
-trusted_logos,view,partial,Public logo listing retained; separate section visibility is checked in the dashboard.
+trusted_logos,view,implemented,"Dashboard and administrative listing RPC require view. SQL verifies authorized admin listing, rejected admin listing without the grant, and public logo reading."
 trusted_logos,create,implemented,Independent dashboard CRUD and restrictive logo RLS verified by fixture.
 trusted_logos,edit,implemented,Independent dashboard CRUD and restrictive logo RLS verified by fixture.
 trusted_logos,delete,implemented,Independent dashboard CRUD and restrictive logo RLS verified by fixture.
-trusted_logos,manage,partial,Scoped logo RLS and bucket permissions; actual Storage transport verification pending.
+trusted_logos,manage,implemented,"Scoped image writes require manage and object ownership. logo-permissions.sql verifies denied and granted writes. Hosted Storage transport pending."
 jobs,view,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
 jobs,create,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
 jobs,edit,implemented,"Dashboard route and editor, restrictive Data API policies and publication trigger; disposable editorial fixture."
@@ -78,7 +78,7 @@ knowledge,view,implemented,"Dashboard, restrictive table RLS and independent rec
 knowledge,create,implemented,"Dashboard, restrictive table RLS and independent record permissions exercised in knowledge-permissions.sql. Published answers remain public."
 knowledge,edit,implemented,"Dashboard, restrictive table RLS and independent record permissions exercised in knowledge-permissions.sql. Published answers remain public."
 knowledge,delete,implemented,"Dashboard, restrictive table RLS and independent record permissions exercised in knowledge-permissions.sql. Published answers remain public."
-knowledge,manage,partial,"PDF UI, Edge grant, scoped file policies and synthetic Storage authorization tested. Real PDF extraction and managed Storage transport pending."
+knowledge,manage,implemented,"Storage SQL, Edge and Django require manage in their respective scopes. Local PDF parsing succeeds for authorized fixtures and denies ungranted access. Hosted Storage pending."
 inquiries,view,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
 inquiries,edit,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
 inquiries,delete,implemented,"Dashboard and trusted inbox enforcement verified in shared-inbox-actions.sql, with sensitive reads and mutations tested separately."
@@ -86,14 +86,14 @@ inquiries,view_sensitive,implemented,"Dashboard and trusted inbox enforcement ve
 pricing,view,implemented,Staff dashboard RPC and public terms compatibility verified by pricing-read-permissions.sql.
 pricing,edit,implemented,"Dashboard form, guarded update RPC, direct browser table writes revoked"
 users,view,implemented,"Users navigation and directory RPC require view and sensitive read for delegated administrators. Direct profile reads are limited to self and owner. SQL fixtures cover directory denial and eligibility."
-users,create,partial,"Active owner or admin with explicit create grant. Shared invitation form, Edge Auth identity binding, server-only registration and no automatic elevation. PostgreSQL and Deno fixtures pass. Hosted profile bootstrap and SMTP pending."
+users,create,implemented,"The invitation form, authenticated Edge and service registration enforce create and prevent privilege elevation. SQL and Deno test allowed and denied flows. Hosted Auth and SMTP pending."
 users,edit,implemented,"Profile editing checks users.edit and an eligible scoped target. SQL fixtures exercise granted edit and ungranted, self and owner denial."
 users,manage,implemented,"Custom role create, edit and delete require users.manage. Delegate-owned unassigned roles only, permission scope checks, and assigned-role escalation denial tested."
 users,view_sensitive,implemented,"The scoped directory requires sensitive read in addition to view. Restrictive profile policy and narrow CRM assignment projection avoid cross-module profile disclosure."
 users,assign_role,implemented,"Assignment requires users.assign_role, applies role scope, and protects all system roles from delegated mutation. Synthetic roles and protected system-role denial tested."
 users,assign_permission,implemented,"Owner-defined delegation scope is independent of possession. Atomic overrides and live Allow/Deny/Inherit, self/owner denial and concurrent scope changes tested."
 users,suspend,implemented,"Delegated status changes require users.suspend and an eligible managed target. SQL exercises denial without a grant, suspension, reactivation and stale session denial."
-users,reset_password,partial,"Delegated recovery requires users.reset_password and sensitive read. Scoped recovery RPC, audit and positive/negative Edge transport fixtures pass. Hosted SMTP and password setup pending."
+users,reset_password,implemented,"Edge and scoped RPC require reset_password; delegated targets also require sensitive read. SQL and mocked Edge verify allow/deny and audit. Hosted delivery pending."
 users,revoke_sessions,implemented,"Delegated revocation requires users.revoke_sessions and an eligible target. SQL exercises denial without a grant and persistent cutoff after reactivation."
 users,view_audit,implemented,"Explicit audit grant gates UI and scoped directory history. Positive and negative SQL checks verify confidentiality."
 settings,view,implemented,"Administrative read/write RPCs; tracking controls, direct write removal and public projection verified locally."

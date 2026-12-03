@@ -62,7 +62,7 @@ export function CalculatorRecords({ view, canEdit }: { view: RecordView; canEdit
         .then((data) => { if (!cancelled) setMetrics(data.metrics); })
         .catch((failure: Error) => { if (!cancelled) setError(failure.message); });
     } else {
-      void calculatorAdminRequest<Records>("admin-records", { offset })
+      void calculatorAdminRequest<Records>("admin-records", { view, offset })
         .then((data) => { if (!cancelled) setRecords(data); })
         .catch((failure: Error) => { if (!cancelled) setError(failure.message); });
     }

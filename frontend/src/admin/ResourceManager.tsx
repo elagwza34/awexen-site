@@ -330,9 +330,10 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
       return;
     }
 
-    const { data, error: loadError } = await supabase
-      .from(definition.table)
-      .select("*")
+    const query = definition.readRpc
+      ? supabase.rpc(definition.readRpc)
+      : supabase.from(definition.table).select("*");
+    const { data, error: loadError } = await query
       .order(definition.orderBy ?? "created_at", { ascending: definition.orderAscending ?? false });
 
     if (loadError) {

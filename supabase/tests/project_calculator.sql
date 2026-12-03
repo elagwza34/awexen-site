@@ -18,7 +18,26 @@ reset role;
 
 set local role authenticated;
 do $$
+declare relation text;
+  routine text;
 begin
+  foreach relation in array array[
+    'calculator_draft','calculator_versions','calculator_live','calculator_quotations',
+    'calculator_leads','calculator_audit','calculator_events','calculator_rate_limits'
+  ] loop
+    if has_table_privilege(current_user, 'public.' || relation, 'SELECT, INSERT, UPDATE, DELETE') then
+      raise exception 'Browser access exists on %', relation;
+    end if;
+  end loop;
+  foreach routine in array array[
+    'calculator_change_draft(text,uuid,uuid,jsonb,uuid)',
+    'calculator_update_lead(uuid,text,uuid)',
+    'calculator_get_metrics()'
+  ] loop
+    if has_function_privilege(current_user, 'public.' || routine, 'EXECUTE') then
+      raise exception 'Browser execution exists on %', routine;
+    end if;
+  end loop;
   begin
     perform public.calculator_get_metrics();
     raise exception 'Authenticated metrics bypass succeeded';

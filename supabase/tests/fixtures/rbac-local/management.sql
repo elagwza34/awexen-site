@@ -23,8 +23,8 @@ begin
   duplicate := public.awexen_rbac_save_role(null, 'Fixture writer copy', '["calculator.edit"]');
   perform public.awexen_rbac_delete_role(duplicate);
   perform public.awexen_rbac_save_employee(employee, 'Fixture employee', original, '{"calculator.view":true}');
-  if jsonb_array_length(public.awexen_rbac_directory()->'registry') <> 124 then
-    raise exception 'Expected all registered permissions in directory';
+  if jsonb_array_length(public.awexen_rbac_directory()->'registry') <> 101 then
+    raise exception 'Expected all active post-LMS permissions in directory';
   end if;
   begin
     perform public.awexen_rbac_delete_role(original);

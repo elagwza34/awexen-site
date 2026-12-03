@@ -5,9 +5,11 @@ create role service_role;
 create schema auth;
 create schema storage;
 create function auth.uid() returns uuid language sql stable as
-$$ select nullif(current_setting('fixture.uid', true), '')::uuid $$;
+$$ select coalesce(nullif(current_setting('fixture.uid', true), ''),
+  nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'sub')::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as
-$$ select coalesce(nullif(current_setting('fixture.jwt', true), ''), '{}')::jsonb $$;
+$$ select coalesce(nullif(current_setting('fixture.jwt', true), ''),
+  nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
 create table auth.users (id uuid primary key, raw_app_meta_data jsonb);
 create table auth.sessions (
   id uuid primary key, user_id uuid not null references auth.users(id),

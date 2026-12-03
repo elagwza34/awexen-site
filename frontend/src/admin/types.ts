@@ -53,6 +53,7 @@ export type FieldDefinition = {
 
 export type ResourceDefinition = {
   table: string;
+  readRpc?: string;
   title: string;
   singular: string;
   description: string;
