@@ -22,14 +22,13 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - name: Verify LMS instructor write and synchronization atomicity
+      - name: Verify PostgreSQL transactions
         env:
           PGHOST: 127.0.0.1
           PGUSER: postgres
           PGPASSWORD: fixture-only
         run: |
           psql -v ON_ERROR_STOP=1 -c 'create role anon; create role authenticated; create role service_role;'
-          psql -v ON_ERROR_STOP=1 -f supabase/tests/lms_instructor_atomicity.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/telemetry_aggregates.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/meeting_credential_boundary.sql
 
@@ -44,8 +43,6 @@ jobs:
           deno check
           supabase/functions/ask-awexen/index.ts
           supabase/functions/extract-knowledge-pdf/index.ts
-          supabase/functions/lms-public/index.ts
-          supabase/functions/lms-api/index.ts
           supabase/functions/project-calculator/index.ts
           supabase/functions/client-events/index.ts
       - run: >-
@@ -53,12 +50,9 @@ jobs:
           supabase/functions/_shared/http.ts
           supabase/functions/ask-awexen/index.ts
           supabase/functions/extract-knowledge-pdf/index.ts
-          supabase/functions/lms-public/index.ts
-          supabase/functions/lms-api/
           supabase/functions/project-calculator/
           supabase/functions/_shared/calculator/
       - run: deno test supabase/functions/project-calculator/public-config_test.ts
-      - run: deno test supabase/functions/lms-api/meeting-security_test.ts
 
   frontend:
     runs-on: ubuntu-latest

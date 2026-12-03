@@ -87,14 +87,6 @@ const pages: Record<string, SeoEntry> = {
     descriptionEn:
       "See open roles at Awexen and apply with your details and portfolio to join the design, engineering, and marketing team.",
   },
-  "/courses": {
-    title: "كورسات Awexen العملية في البرمجة والتصميم",
-    description:
-      "برامج تدريب عملية في تطوير الويب والتصميم والتسويق، بمحتوى تطبيقي ومشروعات تساعدك على بناء خبرة قابلة للاستخدام.",
-    titleEn: "Practical Web Development and Design Courses | Awexen",
-    descriptionEn:
-      "Hands-on training in web development, design, and marketing, with applied content and projects that build usable skills.",
-  },
   ...legalMetadata,
   "/export": {
     title: "أدوات نقل البيانات | Awexen",
@@ -154,7 +146,6 @@ function routeMeta(pathname: string): SeoEntry {
     };
   }
   if (pathname.startsWith("/jobs/")) return pages["/jobs"];
-  if (pathname.startsWith("/courses/")) return pages["/courses"];
   if (pathname.startsWith("/pages/")) {
     return {
       title: "صفحة معلومات | Awexen",

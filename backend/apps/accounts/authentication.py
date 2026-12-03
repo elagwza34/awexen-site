@@ -71,12 +71,11 @@ class SupabaseJWTAuthentication(BaseAuthentication):
 
         email = str(claims.get("email", "")).strip().lower()
         metadata = claims.get("user_metadata") if isinstance(claims.get("user_metadata"), dict) else {}
-        app_metadata = claims.get("app_metadata") if isinstance(claims.get("app_metadata"), dict) else {}
         full_name = str(metadata.get("full_name", "")).strip()[:180]
         verified = bool(claims.get("email_confirmed_at") or claims.get("confirmed_at"))
 
         # A Supabase identity can be deleted and recreated with the same email,
-        # which gives it a new ``sub``. Preserve the existing LMS account and
+        # which gives it a new ``sub``. Preserve the existing account and
         # its related data by falling back to the verified provider email.
         user = User.objects.select_for_update().filter(id=user_id).first()
         if user is None and email:
@@ -105,7 +104,7 @@ class SupabaseJWTAuthentication(BaseAuthentication):
         changed: list[str] = []
         if email and user.email != email:
             if User.objects.exclude(pk=user.pk).filter(email__iexact=email).exists():
-                raise AuthenticationFailed("This email is already linked to another LMS account.")
+                raise AuthenticationFailed("This email is already linked to another account.")
             user.email = email
             changed.append("email")
         if full_name and user.full_name != full_name:
@@ -117,18 +116,7 @@ class SupabaseJWTAuthentication(BaseAuthentication):
         user.last_seen_at = timezone.now()
         changed.append("last_seen_at")
 
-        if email in settings.LMS_BOOTSTRAP_ADMIN_EMAILS and user.platform_role != User.PlatformRole.SUPER_ADMIN:
-            user.platform_role = User.PlatformRole.SUPER_ADMIN
-            user.is_staff = True
-            changed.extend(["platform_role", "is_staff"])
         if created or changed:
             user.save(update_fields=None if created else [*set(changed), "updated_at"])
 
-        from apps.organizations.services import ensure_default_membership
-
-        ensure_default_membership(
-            user,
-            str(app_metadata.get("role", "")),
-            str(metadata.get("account_type", "")).strip().lower(),
-        )
         return user

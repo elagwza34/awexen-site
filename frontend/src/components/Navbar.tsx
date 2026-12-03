@@ -15,7 +15,6 @@ const mobileLinks = visibleLinks([
   { key: "nav.pms", to: "/pms" },
   { key: "nav.pricing", to: "/#pricing" },
   { key: "nav.blog", to: "/blog" },
-  { key: "nav.courses", to: "/courses" },
   { key: "nav.jobs", to: "/jobs" },
   { key: "nav.about", to: "/about" },
   { key: "nav.contact", to: "/contact" },
@@ -24,7 +23,6 @@ const mobileLinks = visibleLinks([
 
 const knowledgeLinks = visibleLinks([
   { key: "nav.blog", to: "/blog" },
-  { key: "nav.courses", to: "/courses" },
   { key: "nav.jobs", to: "/jobs" },
   { key: "nav.pricing", to: "/#pricing" },
 ]);
@@ -48,7 +46,6 @@ export default function Navbar() {
   const megaRef = useRef<HTMLLIElement>(null);
 
   /** صفحات بتفتح بخلفية فاتحة — الهيدر لازم يبقى باين من أول لحظة */
-  const forceSolidHeader = pathname.startsWith("/checkout");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -118,7 +115,7 @@ export default function Navbar() {
         }
         try {
           const access = await loadDashboardAccess(session);
-          if (active) setDashboardPath(access.path);
+          if (active) setDashboardPath(access.role === "admin" ? access.path : null);
         } catch {
           if (active) setDashboardPath(null);
         }
@@ -147,7 +144,7 @@ export default function Navbar() {
       <header
         className={cn(
           "sticky top-0 z-50 w-full transition-all duration-300",
-          (scrolled || forceSolidHeader)
+          scrolled
             ? "border-b border-white/10 bg-ink-950/88 shadow-lg shadow-black/25 backdrop-blur-xl"
             : "bg-transparent",
         )}
@@ -272,7 +269,7 @@ export default function Navbar() {
               <li className="relative">
                 <details className="group">
                   <summary className="flex cursor-pointer list-none items-center gap-1 rounded-lg px-3.5 py-2 text-[14.5px] font-semibold text-white/75 transition-colors hover:bg-white/5 hover:text-white">
-                    {t("nav.learning")}
+                    {t("nav.explore")}
                     <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
                   </summary>
                   <div className="absolute right-0 top-full z-50 pt-3">

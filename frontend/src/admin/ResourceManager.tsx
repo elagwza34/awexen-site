@@ -456,12 +456,6 @@ export default function ResourceManager({ definition, draftOwnerId }: { definiti
     } else if (!result.data) {
       setError("لم يتم حفظ التغييرات. ربما تغير العنصر أو لم تعد تملك صلاحية تعديله.");
     } else {
-      // الكورسات بتشتغل من جدولين: الموقع public.courses والحجز courses_course.
-      // لو المزامنة(DB trigger) مش متطبّقة، الكورس هيبان في الموقع بس
-      // صفحة الحجز هترفضه. بنتحقق ونقول للاداري بوضوح.
-      if (definition.table === "courses" && String(payload[definition.statusKey ?? ""] ?? "") === "published") {
-        await verifyBookable(supabase, String(form.slug ?? ""));
-      }
       clearStoredDraft(draftOwnerId, definition.table);
       setEditorOpen(false);
       setEditingId(null);
@@ -476,25 +470,6 @@ export default function ResourceManager({ definition, draftOwnerId }: { definiti
       window.dispatchEvent(new Event("awexen-content-updated"));
     }
     setSaving(false);
-  };
-
-  /**
-   * يتأكد إن الكورس بقى قابل للحجز فعلًا.
-   * لو مش متزامن بيحذّر بدل ما المستخدم يفصل ويكتشف بعدين.
-   */
-  const verifyBookable = async (client: NonNullable<typeof supabase>, slug: string) => {
-    if (!slug.trim()) return;
-    const view = await client
-      .from("lms_catalog_sync_status")
-      .select("bookable, reason")
-      .eq("slug", slug.trim())
-      .maybeSingle();
-    if (view.error || !view.data) return; // الـ view غير متاحة — ما نزعّلش المستخدم
-    if (view.data.bookable) return;
-    setError(
-      `تم حفظ الكورس، لكنه لسه غير قابل للحجز: ${view.data.reason}. ` +
-      "شغّل migration 202609270002 على Supabase عشان يتزامن الكتالوج.",
-    );
   };
 
   const removeRow = async (row: AdminRow) => {
@@ -807,7 +782,7 @@ export default function ResourceManager({ definition, draftOwnerId }: { definiti
           {visibleRows.map((row) => {
             const status = definition.statusKey ? String(row[definition.statusKey] ?? "") : "";
             const slug = typeof row.slug === "string" && row.slug ? row.slug : null;
-            const publicPath = slug && definition.table === "portfolio_projects" ? `/portfolio/${slug}` : slug && definition.table === "blog_posts" ? `/blog/${slug}` : slug && definition.table === "jobs" ? `/jobs/${slug}` : slug && definition.table === "courses" ? `/courses/${slug}` : slug && definition.table === "content_pages" ? `/pages/${slug}` : null;
+            const publicPath = slug && definition.table === "portfolio_projects" ? `/portfolio/${slug}` : slug && definition.table === "blog_posts" ? `/blog/${slug}` : slug && definition.table === "jobs" ? `/jobs/${slug}` : slug && definition.table === "content_pages" ? `/pages/${slug}` : null;
             return (
               <div key={String(row.id)} className="flex flex-col gap-3 border-b border-white/8 bg-white/[0.018] px-4 py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-2.5">

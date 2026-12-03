@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, BookOpenText, BriefcaseBusiness, GraduationCap, MessageCircleQuestion } from "lucide-react";
+import { ArrowLeft, BookOpenText, BriefcaseBusiness, MessageCircleQuestion } from "lucide-react";
 import { Link } from "react-router-dom";
 import { fallbackPosts, loadBlogPosts, type BlogPost } from "../lib/cms";
 import { Reveal, SectionHeading } from "./ui";
 import { useLanguage } from "../context/LanguageContext";
-import { FEATURES } from "../lib/features";
 
 export default function LatestInsights() {
   const [posts, setPosts] = useState<BlogPost[]>(fallbackPosts);
@@ -14,19 +13,13 @@ export default function LatestInsights() {
     void loadBlogPosts().then(setPosts);
   }, []);
 
-  // "Learn by building" is a courses entry, so it only shows while the
-  // courses platform is launched. Filtering keeps the grid balanced by
-  // dropping the card entirely rather than leaving a dead link.
-  const rawPaths = lang === "en" ? [
-    { to: "/courses", title: "Learn by building", desc: "Focused courses that end with a reviewable project.", icon: GraduationCap },
+  const paths = lang === "en" ? [
     { to: "/jobs", title: "Work with us", desc: "Explore open roles or send your profile to our hiring team.", icon: BriefcaseBusiness },
     { to: "/chat", title: "Ask Awexen", desc: "Answers grounded only in approved content.", icon: MessageCircleQuestion },
   ] : [
-    { to: "/courses", title: "تعلم بالتطبيق", desc: "كورسات صغيرة تنتهي بمشروع قابل للمراجعة.", icon: GraduationCap },
     { to: "/jobs", title: "اعمل معنا", desc: "تابع الأدوار المتاحة أو أرسل ملفك لفريق التوظيف.", icon: BriefcaseBusiness },
     { to: "/chat", title: "اسأل Awexen", desc: "إجابة من المحتوى المعتمد فقط، بلا تخمين.", icon: MessageCircleQuestion },
   ];
-  const paths = FEATURES.courses ? rawPaths : rawPaths.filter((p) => p.to !== "/courses");
 
   return (
     <section className="bg-ink-50 py-20 sm:py-24">

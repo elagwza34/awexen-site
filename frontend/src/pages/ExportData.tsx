@@ -15,7 +15,7 @@ import { Reveal } from "../components/ui";
 import { useContent } from "../context/ContentContext";
 import { localContent } from "../lib/api";
 import { services } from "../data/services";
-import { hasValidSupabaseConfig, supabasePublishableKey, supabaseUrl } from "../lib/supabase";
+import { hasValidSupabaseConfig, supabase, supabaseUrl } from "../lib/supabase";
 import { cn } from "../utils/cn";
 
 const steps = [
@@ -31,13 +31,13 @@ const steps = [
   },
   {
     n: "3",
-    title: "طبّق LMS migrations",
+    title: "طبّق ترحيلات قاعدة البيانات",
     desc: "نفّذ ملفات supabase/migrations بالترتيب من SQL Editor أو Supabase CLI.",
   },
   {
     n: "4",
     title: "انشر Edge Functions",
-    desc: "انشر lms-api وlms-public وask-awexen وextract-knowledge-pdf.",
+    desc: "انشر الوظائف النشطة المحددة في إعدادات Supabase.",
   },
   {
     n: "5",
@@ -89,33 +89,15 @@ export default function ExportData() {
   };
 
   const testConnection = async () => {
-    if (!hasValidSupabaseConfig || !supabaseUrl || !supabasePublishableKey) {
-      setCheck({
-        state: "fail",
-        msg: "بيانات Supabase العامة غير مضبوطة في ملف البيئة.",
-      });
+    if (!supabase) {
+      setCheck({ state: "fail", msg: "Supabase configuration is missing." });
       return;
     }
     setCheck({ state: "loading", msg: "" });
-    try {
-      const res = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/functions/v1/lms-public/health/ready`, {
-        headers: { apikey: supabasePublishableKey, Authorization: `Bearer ${supabasePublishableKey}` },
-      });
-      const json = await res.json();
-      if (res.ok && json?.ok) {
-        setCheck({
-          state: "ok",
-          msg: "Supabase Edge Functions وقاعدة بيانات LMS تعملان بصورة صحيحة.",
-        });
-      } else {
-        setCheck({ state: "fail", msg: json?.message ?? "استجابة غير متوقعة" });
-      }
-    } catch {
-      setCheck({
-        state: "fail",
-        msg: "تعذر الوصول للـ API — تأكد من الرابط ومن إعدادات CORS.",
-      });
-    }
+    const { error } = await supabase.from("blog_posts").select("id").limit(1);
+    setCheck(error
+      ? { state: "fail", msg: "The public content API could not be reached." }
+      : { state: "ok", msg: "The public content API is available." });
   };
 
   const isSupabase = content.source === "supabase";
@@ -135,7 +117,6 @@ export default function ExportData() {
         badge="أدوات المطور"
         title="ربط المحتوى مع"
         highlight="Supabase"
-        desc="صدّر محتوى الموقع كملف JSON، وراجع حالة الاتصال بين الواجهة وSupabase Edge Functions."
         crumbs={[{ label: "الرئيسية", to: "/" }, { label: "نقل البيانات" }]}
       />
 
@@ -204,8 +185,7 @@ export default function ExportData() {
                 <div>
                   <h3 className="text-[18px] font-extrabold">فحص الاتصال</h3>
                   <p className="mt-1 text-[13.5px] text-ink-500">
-                    يستدعي <code className="text-brand-600">lms-public/health/ready</code>{" "}
-                    للتأكد من تشغيل Edge Functions واتصالها بقاعدة البيانات.
+                    يتحقق من الوصول إلى واجهة المحتوى العام.
                   </p>
                 </div>
                 <button

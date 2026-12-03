@@ -29,13 +29,9 @@ INSTALLED_APPS = [
     "rest_framework",
     "django_filters",
     "drf_spectacular",
-    "apps.common",
     "apps.accounts",
     "apps.organizations",
     "apps.audit",
-    "apps.courses",
-    "apps.learning",
-    "apps.commerce",
     "chat_api",
 ]
 
@@ -117,8 +113,8 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Awexen LMS API",
-    "DESCRIPTION": "Authoritative API for the Awexen learning platform.",
+    "TITLE": "Awexen API",
+    "DESCRIPTION": "Awexen business API.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SECURITY": [{"bearerAuth": []}],
@@ -131,28 +127,12 @@ SPECTACULAR_SETTINGS = {
             }
         }
     },
-    "ENUM_NAME_OVERRIDES": {
-        "CourseStatusEnum": "apps.common.enums.COURSE_STATUS_CHOICES",
-        "CourseVersionStatusEnum": "apps.common.enums.COURSE_VERSION_STATUS_CHOICES",
-        "ContentStatusEnum": "apps.common.enums.CONTENT_STATUS_CHOICES",
-        "CohortStatusEnum": "apps.common.enums.COHORT_STATUS_CHOICES",
-        "EnrollmentStatusEnum": "apps.common.enums.ENROLLMENT_STATUS_CHOICES",
-    },
 }
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SUPABASE_JWT_AUDIENCE = os.environ.get("SUPABASE_JWT_AUDIENCE", "authenticated")
 SUPABASE_JWT_SECRET = os.environ.get("SUPABASE_JWT_SECRET", "")
-LMS_DEFAULT_ORGANIZATION_SLUG = os.environ.get("LMS_DEFAULT_ORGANIZATION_SLUG", "awexen")
-LMS_DEFAULT_ORGANIZATION_NAME = os.environ.get("LMS_DEFAULT_ORGANIZATION_NAME", "Awexen")
-LMS_BOOTSTRAP_ADMIN_EMAILS = {
-    email.strip().lower()
-    for email in os.environ.get("LMS_BOOTSTRAP_ADMIN_EMAILS", "").split(",")
-    if email.strip()
-}
-LMS_PAYMENT_PHONE = os.environ.get("LMS_PAYMENT_PHONE", "01092400443").strip()
-LMS_PAYMENT_PROOFS_BUCKET = os.environ.get("LMS_PAYMENT_PROOFS_BUCKET", "payment-proofs").strip()
-LMS_PAYMENT_PROOF_MAX_BYTES = int(os.environ.get("LMS_PAYMENT_PROOF_MAX_BYTES", str(5 * 1024 * 1024)))
+
 
 REDIS_URL = os.environ.get("REDIS_URL", "").strip()
 if REDIS_URL:
@@ -170,7 +150,7 @@ CELERY_RESULT_BACKEND = REDIS_URL or "cache+memory://"
 CELERY_TASK_ALWAYS_EAGER = not bool(REDIS_URL)
 
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Awexen Learning <learning@awexen.com>")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Awexen <hello@awexen.com>")
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"

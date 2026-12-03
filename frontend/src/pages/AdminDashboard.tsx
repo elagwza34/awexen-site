@@ -7,15 +7,12 @@ import {
   BriefcaseBusiness,
   Calculator,
   CircleDollarSign,
-  GraduationCap,
   Headset,
   House,
-  Inbox,
   Images,
   FileCheck2,
   FileText,
   LayoutDashboard,
-  LibraryBig,
   LogOut,
   Mail,
   MessageCircleQuestion,
@@ -44,13 +41,9 @@ import InboxManager from "../admin/InboxManager";
 import { initiativeFields } from "../admin/initiativeFields";
 import CrmWorkspace from "../admin/crm/CrmWorkspace";
 import OverviewPanel from "../admin/OverviewPanel";
-import CourseAssignments from "../admin/CourseAssignments";
-import LmsManager from "../admin/LmsManager";
-import LmsApprovals from "../admin/LmsApprovals";
 import { PricingSettingsPanel, SiteSettingsPanel, UsersPanel } from "../admin/SettingsPanels";
 import { resources } from "../admin/resourceDefinitions";
 import type { AdminRole, SectionKey } from "../admin/types";
-import { lmsApi } from "../lib/lmsApi";
 import { supabase } from "../lib/supabase";
 import { fetchSupportUnreadCount } from "../lib/supportAdmin";
 import { loadDashboardAccess } from "../lib/roleRouting";
@@ -58,14 +51,13 @@ import { clearAdminSessionDrafts, lockAdminSession } from "../lib/adminSession";
 import { DashboardThemeToggle, useDashboardTheme } from "../context/DashboardThemeContext";
 
 const allRoles: AdminRole[] = ["owner", "admin", "editor", "hr", "support"];
-type AdminNotificationSummary = { course_reviews: number; course_requests: number };
 
 const navItems: Array<{
   key: SectionKey;
   label: string;
   icon: typeof House;
   roles: AdminRole[];
-  group: "عام" | "المحتوى" | "المبيعات" | "التوظيف" | "التدريب" | "المعرفة" | "النظام";
+  group: "عام" | "المحتوى" | "المبيعات" | "التوظيف" | "المعرفة" | "النظام";
 }> = [
   { key: "monitoring", label: "مراقبة الإنتاج · Monitoring", icon: LayoutDashboard, roles: ["owner", "admin"], group: "النظام" },
   { key: "analytics", label: "التحليلات والتتبع · Analytics & Tracking", icon: LayoutDashboard, roles: ["owner", "admin"], group: "عام" },
@@ -83,10 +75,6 @@ const navItems: Array<{
   { key: "trusted_logos", label: "لوجوهات العملاء الموثوقة", icon: Images, roles: ["owner", "admin", "editor"], group: "المحتوى" },
   { key: "jobs", label: "الوظائف", icon: BriefcaseBusiness, roles: ["owner", "admin", "hr"], group: "التوظيف" },
   { key: "applications", label: "طلبات التوظيف", icon: UserRoundCheck, roles: ["owner", "admin", "hr"], group: "التوظيف" },
-  { key: "courses", label: "الكورسات", icon: GraduationCap, roles: ["owner", "admin", "editor"], group: "التدريب" },
-  { key: "lms", label: "محتوى منصة التعلّم", icon: LibraryBig, roles: ["owner", "admin", "editor"], group: "التدريب" },
-  { key: "approvals", label: "موافقات LMS", icon: FileCheck2, roles: ["owner", "admin", "editor"], group: "التدريب" },
-  { key: "enrollments", label: "طلبات الكورسات", icon: Inbox, roles: ["owner", "admin", "editor", "support"], group: "التدريب" },
   { key: "ai", label: "المساعد الذكي", icon: Bot, roles: ["owner", "admin"], group: "المعرفة" },
   { key: "knowledge", label: "معرفة AI", icon: Sparkles, roles: ["owner", "admin", "editor"], group: "المعرفة" },
   { key: "inquiries", label: "أسئلة الزوار", icon: MessageCircleQuestion, roles: ["owner", "admin", "editor", "support"], group: "المعرفة" },
@@ -95,7 +83,7 @@ const navItems: Array<{
   { key: "settings", label: "إعدادات الموقع", icon: Settings, roles: ["owner", "admin"], group: "النظام" },
 ];
 
-const groups = ["عام", "المبيعات", "المحتوى", "التوظيف", "التدريب", "المعرفة", "النظام"] as const;
+const groups = ["عام", "المبيعات", "المحتوى", "التوظيف", "المعرفة", "النظام"] as const;
 
 const applicationStatuses = [
   { label: "جديد", value: "new" }, { label: "قيد المراجعة", value: "reviewing" },
@@ -167,14 +155,6 @@ export default function AdminDashboard({ userId }: { userId: string }) {
     }).catch(() => {}).finally(() => setSessionReady(true));
   }, []);
 
-  const notificationsQuery = useQuery({
-    queryKey: ["admin-notifications"],
-    queryFn: () => lmsApi<AdminNotificationSummary>("admin/notification-summary/"),
-    enabled: sessionReady && ["owner", "admin", "editor", "support"].includes(role),
-    staleTime: 5_000,
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
-  });
   // إشعار محادثات الدعم: رسايل الزوار اللي لسه الفريق مردش عليها.
   const supportUnreadQuery = useQuery({
     queryKey: ["admin-support-unread"],
@@ -186,8 +166,6 @@ export default function AdminDashboard({ userId }: { userId: string }) {
     retry: false,
   });
   const notificationCounts: Partial<Record<SectionKey, number>> = {
-    approvals: notificationsQuery.data?.course_reviews ?? 0,
-    enrollments: notificationsQuery.data?.course_requests ?? 0,
     support: supportUnreadQuery.data ?? 0,
   };
 
@@ -347,9 +325,6 @@ export default function AdminDashboard({ userId }: { userId: string }) {
           {active === "portfolio" && <ResourceManager definition={resources.portfolio} draftOwnerId={userId} />}
           {active === "blog" && <ResourceManager definition={resources.blog} draftOwnerId={userId} />}
           {active === "jobs" && <ResourceManager definition={resources.jobs} draftOwnerId={userId} />}
-          {active === "courses" && <CourseAssignments role={role} />}
-          {active === "lms" && <LmsManager role={role} />}
-          {active === "approvals" && <LmsApprovals role={role} view="courses" />}
           {active === "clients" && <CrmWorkspace role={role} userId={userId} />}
           {active === "offers" && <OffersPanel />}
           {active === "trusted_logos" && <ResourceManager definition={resources.trusted_logos} draftOwnerId={userId} />}
@@ -391,7 +366,6 @@ export default function AdminDashboard({ userId }: { userId: string }) {
               { key: "cover_note", label: "نبذة المتقدم", wide: true }, { key: "admin_notes", label: "ملاحظات الإدارة", wide: true },
             ]} />
           )}
-          {active === "enrollments" && <LmsApprovals role={role} view="payments" />}
           {active === "inquiries" && (
             <InboxManager table="ai_inquiries" title="أسئلة قاعدة المعرفة" description="راقب الأسئلة التي وجدت إجابة، ووسّع المعرفة للأسئلة التي تحتاج مراجعة." statusOptions={inquiryStatuses} titleKey="question" previewKeys={["email"]} canDelete={canDeleteRecords} fields={[
               { key: "email", label: "البريد", kind: "email" }, { key: "question", label: "السؤال", wide: true }, { key: "answer", label: "الإجابة المستخدمة", wide: true },

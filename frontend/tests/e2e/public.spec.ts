@@ -18,7 +18,6 @@ const publicRoutes = [
   "/initiative",
   "/blog",
   "/jobs",
-  "/courses",
   "/privacy",
   "/terms",
 ];
@@ -65,3 +64,10 @@ test("version, service worker, robots, and sitemap are served", async ({ request
   expect(sitemap).toContain("https://awexen.com/project-calculator");
   expect(sitemap).toContain("https://awexen.com/pms");
 });
+
+for (const path of ["/courses", "/courses/old-course", "/learn", "/instructor", "/checkout/old-course"]) {
+  test(`retired route ${path} renders the not-found page`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByText("404", { exact: true })).toBeVisible();
+  });
+}
