@@ -4,7 +4,7 @@
 class Migration(migrations.Migration):
     dependencies = [("organizations", "0001_initial")]
 
-    # Physical deletion is owned by the Supabase retirement migration.
+    # Retire the Django models without deleting shared organization tables.
     operations = [
         migrations.SeparateDatabaseAndState(
             state_operations=[
