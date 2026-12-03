@@ -17,7 +17,7 @@ export async function handleEmployeeRequest(request: Request): Promise<Response>
   const key = supabasePublishableKey();
   const secret = supabaseSecretKey();
   const redirect = Deno.env.get("AWEXEN_EMPLOYEE_PASSWORD_REDIRECT")?.trim();
-  if (!url || !key || !secret || !redirect) return jsonResponse(request, { error: "Employee service unavailable" }, 503);
+  if (!url || !key || !secret) return jsonResponse(request, { error: "Employee service unavailable" }, 503);
 
   const payload = await request.json().catch(() => null);
   const actor = createClient(url, key, {
@@ -25,31 +25,41 @@ export async function handleEmployeeRequest(request: Request): Promise<Response>
     global: { headers: { Authorization: authorization } },
   });
 
-  if (payload?.action === "invite") {
+  if (payload?.action === "create") {
     if (!(await hasStaffPermission(authorization, "users", "create"))) {
       return jsonResponse(request, { error: "Employee creation permission required" }, 403);
     }
     const name = typeof payload.name === "string" ? payload.name.trim() : "";
     const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+    const password = typeof payload.password === "string" ? payload.password : "";
     if (!name || name.length > 180 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return jsonResponse(request, { error: "Invalid employee name or email" }, 400);
     }
-    const inviter = await actor.auth.getUser(authorization.slice(7));
-    if (inviter.error || !inviter.data.user) {
+    if (password.trim().length < 12 || new TextEncoder().encode(password).length > 72) {
+      return jsonResponse(request, { error: "Invalid employee password length" }, 400);
+    }
+    const creator = await actor.auth.getUser(authorization.slice(7));
+    if (creator.error || !creator.data.user) {
       return jsonResponse(request, { error: "Sign in required" }, 401);
     }
     const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
-    const invite = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: name }, redirectTo: redirect });
-    if (invite.error || !invite.data.user) {
-      return jsonResponse(request, { error: "Invitation could not be sent" }, 409);
+    const created = await admin.auth.admin.createUser({
+      email, password, email_confirm: true, user_metadata: { full_name: name },
+    });
+    if (created.error || !created.data.user) {
+      return jsonResponse(request, { error: "Employee account could not be created" }, 409);
     }
     const record = await admin.rpc("awexen_register_invited_employee", {
-      inviter_id: inviter.data.user.id,
-      invited_user_id: invite.data.user.id,
+      inviter_id: creator.data.user.id,
+      invited_user_id: created.data.user.id,
       employee_name: name,
     });
     if (record.error) {
-      return jsonResponse(request, { error: "Invitation sent. The employee record needs manual completion." }, 409);
+      const cleanup = await admin.auth.admin.deleteUser(created.data.user.id);
+      const error = cleanup.error
+        ? "Account was created but employee registration needs manual completion"
+        : "Employee registration failed and the new account was removed";
+      return jsonResponse(request, { error, code: cleanup.error ? "registration_incomplete" : "registration_rolled_back" }, 409);
     }
     return jsonResponse(request, { ok: true }, 201);
   }
@@ -62,6 +72,7 @@ export async function handleEmployeeRequest(request: Request): Promise<Response>
       !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(payload.employeeId)) {
       return jsonResponse(request, { error: "Invalid employee ID" }, 400);
     }
+    if (!redirect) return jsonResponse(request, { error: "Password recovery unavailable" }, 503);
     const employee = await actor.rpc("awexen_employee_recovery_email", { employee: payload.employeeId });
     if (employee.error || !employee.data) return jsonResponse(request, { error: "Employee access unavailable" }, 403);
     const auth = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });

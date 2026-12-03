@@ -42,7 +42,7 @@ import CrmWorkspace from "../admin/crm/CrmWorkspace";
 import OverviewPanel from "../admin/OverviewPanel";
 import { PricingSettingsPanel, SiteSettingsPanel, UsersPanel } from "../admin/SettingsPanels";
 import PermissionManager from "../admin/PermissionManager";
-import EmployeeInviteForm from "../admin/EmployeeInviteForm";
+import EmployeeCreateForm from "../admin/EmployeeCreateForm";
 import { canViewGranularSection, resolveAdminSection } from "../admin/sectionAccess";
 import { resources } from "../admin/resourceDefinitions";
 import type { AdminRole, SectionKey } from "../admin/types";
@@ -180,12 +180,12 @@ export default function AdminDashboard({ userId }: { userId: string }) {
 
   const canViewEmployees = role === "owner" ||
     (role === "admin" && permissions.has("users.view") && permissions.has("users.view_sensitive"));
-  const canInviteEmployees = role === "admin" && permissions.has("users.create");
+  const canCreateEmployees = role === "admin" && permissions.has("users.create");
 
   const visibleItems = useMemo(() => navItems.filter((item) =>
-    item.key === "users" ? canViewEmployees || canInviteEmployees :
+    item.key === "users" ? canViewEmployees || canCreateEmployees :
       canViewGranularSection(item.key, permissions) ?? item.roles.includes(role)
-  ), [role, permissions, canViewEmployees, canInviteEmployees]);
+  ), [role, permissions, canViewEmployees, canCreateEmployees]);
   const filteredItems = useMemo(() => {
     const query = navSearch.trim().toLocaleLowerCase("ar");
     return query ? visibleItems.filter((item) => `${item.label} ${item.group}`.toLocaleLowerCase("ar").includes(query)) : visibleItems;
@@ -385,7 +385,7 @@ export default function AdminDashboard({ userId }: { userId: string }) {
           {active === "pricing" && <PricingSettingsPanel canEdit={permissions.has("pricing.edit")} />}
           {active === "users" && role === "owner" && <UsersPanel />}
           {active === "users" && canViewEmployees && <PermissionManager permissions={permissions} owner={role === "owner"} />}
-          {active === "users" && !canViewEmployees && canInviteEmployees && <EmployeeInviteForm />}
+          {active === "users" && !canViewEmployees && canCreateEmployees && <EmployeeCreateForm />}
           {active === "settings" && <SiteSettingsPanel canEdit={permissions.has("settings.edit")}
             canViewSensitive={permissions.has("settings.view_sensitive")} canManage={permissions.has("settings.manage")} />}
         </main>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useLanguage } from "../context/LanguageContext";
-import EmployeeInviteForm from "./EmployeeInviteForm";
+import EmployeeCreateForm from "./EmployeeCreateForm";
 import { supabase } from "../lib/supabase";
 
 type Role = { id: string; name: string; permissions: string[]; editable: boolean };
@@ -44,7 +44,8 @@ const format = (key: string) => key.replace(/_/g, " ").replace(/^./, (first) => 
 export default function PermissionManager({ permissions, owner }: { permissions: ReadonlySet<string>; owner: boolean }) {
   const { lang, pick } = useLanguage();
   const can = (action: string) => owner || permissions.has(`users.${action}`);
-  const canEditEmployee = ["edit", "assign_role", "assign_permission"].some(can);
+  const canAssignAccess = ["assign_role", "assign_permission"].some(can);
+  const canEditEmployee = can("edit") || canAssignAccess;
   const [directory, setDirectory] = useState<Directory | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -139,7 +140,10 @@ export default function PermissionManager({ permissions, owner }: { permissions:
       <h2 className="text-lg font-bold">{pick("إدارة الموظفين والصلاحيات", "Employee and permission management")}</h2>
       {error && <p role="alert" className="text-red-300">{error}</p>}
       {success && <p role="status" className="text-emerald-300">{success}</p>}
-      {permissions.has("users.create") && <EmployeeInviteForm onInvited={load} />}
+      {permissions.has("users.create") && <EmployeeCreateForm onCreated={async (email) => {
+        await load();
+        setEmployeeSearch(email);
+      }} />}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-2">
@@ -147,7 +151,10 @@ export default function PermissionManager({ permissions, owner }: { permissions:
           <ul className="max-h-72 space-y-2 overflow-auto">
             {employees.map((item) => <li key={item.id} className="flex flex-wrap items-center gap-2">
               <span className="min-w-0 flex-1 break-all text-sm">{item.name || item.email} · {item.active ? pick("نشط", "Active") : pick("موقوف", "Suspended")}</span>
-              <button type="button" disabled={busy || item.role === "owner"} className="admin-button-secondary" onClick={() => begin({ kind: "employee", employee: item })}>{!canEditEmployee ? pick("عرض", "View") : pick("تعديل", "Edit")}</button>
+              <button type="button" disabled={busy || item.role === "owner"} className="admin-button-secondary" onClick={() => begin({ kind: "employee", employee: item })}>
+                {canAssignAccess ? pick("تعديل الموظف والصلاحيات", "Edit employee and permissions") :
+                  canEditEmployee ? pick("تعديل الموظف", "Edit employee") : pick("عرض", "View")}
+              </button>
               <button type="button" disabled={busy || item.role === "owner" || !can("suspend")} className="admin-button-secondary" onClick={() => {
                 if (!window.confirm(pick("تغيير حالة وصول الموظف؟", "Change this employee's staff access status?"))) return;
                 void perform(async () => {
