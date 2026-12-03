@@ -9,6 +9,7 @@ The closure queue contained Support manage; Calculator view, create, edit, delet
 - All 30 PostgreSQL suites passed against the disposable PostgreSQL 17 fixture, including concurrent scope revocation, inherited grants with explicit denies, and direct browser-role access checks. The fixture was supplemented with the historical Calculator, Offer, AI, Overview, CRM follow-up and deletion-audit objects. Its 101 active keys matched the tracker exactly.
 - Passed 38 frontend unit tests, 123 public browser tests across Chromium, Firefox and WebKit, 11 Django tests, 12 Deno tests, CRM regression, frontend and Edge type checks, Deno lint, and the production build. Playwright disables hosted Supabase. The previous WebKit timeouts did not recur.
 - Root and frontend npm audits reported zero vulnerabilities. Deno's audit of all Edge entry points reported 22 advisories against the existing form-notify Nodemailer 6.10.1 pin, including five high severity. Track the dependency fix and a clean re-audit as a release prerequisite separate from permission coverage.
+- The Python audit of the tested environment reported 96 vulnerability entries across five existing packages, including Django, Django REST Framework and PyJWT. The report also included development-only pytest. Treat Python and Edge dependency remediation and clean re-audits as release gates. These checks did not pass.
 
 ## Staging prerequisites
 
