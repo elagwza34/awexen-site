@@ -7,7 +7,6 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from django.core.cache import cache
-from django.conf import settings
 from django.http import HttpRequest, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
@@ -70,46 +69,9 @@ def _chunk_pdf_text(text: str, target_size: int = 3500, overlap: int = 250) -> l
     return chunks
 
 
-def _knowledge_permission_error(request: HttpRequest) -> JsonResponse | None:
-    parts = request.headers.get("Authorization", "").split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        return JsonResponse({"error": "Sign in required."}, status=401)
-    publishable_key = (os.environ.get("SUPABASE_PUBLISHABLE_KEY") or os.environ.get("SUPABASE_ANON_KEY", "")).strip()
-    if not settings.SUPABASE_URL or not publishable_key:
-        return JsonResponse({"error": "Authorization service unavailable."}, status=503)
-    check = Request(
-        f"{settings.SUPABASE_URL}/rest/v1/rpc/awexen_has_all_permissions",
-        data=json.dumps({
-            "requested_module": "knowledge",
-            "requested_actions": ["view", "create", "manage"],
-        }).encode("utf-8"),
-        headers={
-            "apikey": publishable_key,
-            "Authorization": f"Bearer {parts[1]}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-    try:
-        with urlopen(check, timeout=5) as response:
-            if json.load(response) is True:
-                return None
-    except HTTPError as error:
-        if error.code == 401:
-            return JsonResponse({"error": "Sign in required."}, status=401)
-        if error.code != 403:
-            return JsonResponse({"error": "Authorization service unavailable."}, status=503)
-    except (URLError, TimeoutError, ValueError, OSError):
-        return JsonResponse({"error": "Authorization service unavailable."}, status=503)
-    return JsonResponse({"error": "Knowledge management permission required."}, status=403)
-
-
 @csrf_exempt
 @require_POST
 def extract_pdf(request: HttpRequest) -> JsonResponse:
-    permission_error = _knowledge_permission_error(request)
-    if permission_error is not None:
-        return permission_error
     if _rate_limited(request, namespace="pdf", limit=5):
         return JsonResponse({"error": "تم تجاوز عدد ملفات PDF المسموح بها. حاول بعد دقيقة."}, status=429)
 

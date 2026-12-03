@@ -139,7 +139,7 @@ function fingerprint(value: AdminRow) {
   return JSON.stringify(value);
 }
 
-function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, uploading, canManage = true }: {
+function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, uploading }: {
   field: FieldDefinition;
   value: unknown;
   onChange: (value: unknown) => void;
@@ -149,7 +149,6 @@ function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, 
   /** برفع صور متعددة ويبني من كل صورة سطر منفصل في الجدول. */
   onImagesUpload?: (files: File[]) => void;
   uploading?: boolean;
-  canManage?: boolean;
 }) {
   const inputId = useId();
   const [dragging, setDragging] = useState(false);
@@ -181,7 +180,6 @@ function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, 
         managerLabel={field.optionsManagerLabel}
         value={String(value ?? "")}
         required={field.required}
-        canManage={canManage}
         onChange={onChange}
         onPick={field.optionsSyncKey && onSync
           ? (_ar, en) => onSync(field.optionsSyncKey!, en)
@@ -204,7 +202,7 @@ function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, 
 
   if (field.type === "image") {
     const selectFiles = (files: File[]) => {
-      if (uploading || !canManage) return;
+      if (uploading) return;
       if (files.length > 1) {
         onImagesUpload?.(files);
       } else if (files.length === 1) {
@@ -227,7 +225,7 @@ function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, 
             </button>
           </div>
         )}
-        {canManage && <label
+        <label
           htmlFor={inputId}
           onDragEnter={(event) => { event.preventDefault(); if (!uploading) setDragging(true); }}
           onDragOver={(event) => { event.preventDefault(); if (!uploading) setDragging(true); }}
@@ -258,7 +256,7 @@ function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, 
               event.target.value = "";
             }}
           />
-        </label>}
+        </label>
         <details className="rounded-lg border border-white/8 bg-white/[0.02] px-3 py-2">
           <summary className="cursor-pointer text-[9.5px] font-bold text-white/40">استخدام رابط صورة بدل الرفع</summary>
           <input name={field.key} aria-label={`${field.label} كرابط`} type="url" dir="ltr" value={String(value ?? "")} onChange={(event) => onChange(event.target.value)} placeholder="https://example.com/project.webp" className={`${base} text-left`} />
@@ -286,14 +284,7 @@ function Field({ field, value, onChange, onSync, onImageUpload, onImagesUpload, 
   );
 }
 
-type ResourceAccess = { create: boolean; edit: boolean; delete: boolean; publish: boolean; manage: boolean };
-const defaultAccess: ResourceAccess = { create: true, edit: true, delete: true, publish: true, manage: true };
-
-export default function ResourceManager({ definition, draftOwnerId, access = defaultAccess }: {
-  definition: ResourceDefinition;
-  draftOwnerId: string;
-  access?: ResourceAccess;
-}) {
+export default function ResourceManager({ definition, draftOwnerId }: { definition: ResourceDefinition; draftOwnerId: string }) {
   const { confirm, confirmDialog } = useConfirmDialog();
   const [rows, setRows] = useState<AdminRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -316,9 +307,6 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
     : undefined;
   const supportsDrafts = Boolean(statusField?.options?.some((option) => option.value === "draft"));
   const dirty = editorOpen && fingerprint(form) !== fingerprint(initialForm);
-  const canSave = (editingId ? access.edit : access.create) && (access.publish
-    || !definition.statusKey
-    || (initialForm[definition.statusKey] !== "published" && form[definition.statusKey] !== "published"));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -330,10 +318,9 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
       return;
     }
 
-    const query = definition.readRpc
-      ? supabase.rpc(definition.readRpc)
-      : supabase.from(definition.table).select("*");
-    const { data, error: loadError } = await query
+    const { data, error: loadError } = await supabase
+      .from(definition.table)
+      .select("*")
       .order(definition.orderBy ?? "created_at", { ascending: definition.orderAscending ?? false });
 
     if (loadError) {
@@ -445,7 +432,7 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!supabase || saving || uploadingField || !canSave) return;
+    if (!supabase || saving || uploadingField) return;
     const missingRequiredField = definition.fields.find((field) => {
       if (!field.required) return false;
       const value = form[field.key];
@@ -469,6 +456,12 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
     } else if (!result.data) {
       setError("لم يتم حفظ التغييرات. ربما تغير العنصر أو لم تعد تملك صلاحية تعديله.");
     } else {
+      // الكورسات بتشتغل من جدولين: الموقع public.courses والحجز courses_course.
+      // لو المزامنة(DB trigger) مش متطبّقة، الكورس هيبان في الموقع بس
+      // صفحة الحجز هترفضه. بنتحقق ونقول للاداري بوضوح.
+      if (definition.table === "courses" && String(payload[definition.statusKey ?? ""] ?? "") === "published") {
+        await verifyBookable(supabase, String(form.slug ?? ""));
+      }
       clearStoredDraft(draftOwnerId, definition.table);
       setEditorOpen(false);
       setEditingId(null);
@@ -485,9 +478,28 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
     setSaving(false);
   };
 
+  /**
+   * يتأكد إن الكورس بقى قابل للحجز فعلًا.
+   * لو مش متزامن بيحذّر بدل ما المستخدم يفصل ويكتشف بعدين.
+   */
+  const verifyBookable = async (client: NonNullable<typeof supabase>, slug: string) => {
+    if (!slug.trim()) return;
+    const view = await client
+      .from("lms_catalog_sync_status")
+      .select("bookable, reason")
+      .eq("slug", slug.trim())
+      .maybeSingle();
+    if (view.error || !view.data) return; // الـ view غير متاحة — ما نزعّلش المستخدم
+    if (view.data.bookable) return;
+    setError(
+      `تم حفظ الكورس، لكنه لسه غير قابل للحجز: ${view.data.reason}. ` +
+      "شغّل migration 202609270002 على Supabase عشان يتزامن الكتالوج.",
+    );
+  };
+
   const removeRow = async (row: AdminRow) => {
 
-    if (!supabase || !row.id || !access.delete) return;
+    if (!supabase || !row.id) return;
     const title = String(row[definition.titleKey] ?? "بدون عنوان");
     if (!await confirm({
       title: "حذف نهائي؟",
@@ -497,12 +509,12 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
       tone: "danger",
     })) return;
 
-    const { data, error: deleteError } = await supabase
+    const { error: deleteError } = await supabase
       .from(definition.table)
       .delete()
-      .eq("id", row.id).select("id").maybeSingle();
-    if (deleteError || !data) {
-      setError(deleteError?.message ?? "لم يُحذف السجل. تحقق من صلاحية الحذف.");
+      .eq("id", row.id);
+    if (deleteError) {
+      setError(deleteError.message);
       return;
     }
     // لو كنا بنعدّل السطر ده، اقفل المحرر عشان مايفضلش محفوظ في الذاكرة.
@@ -595,16 +607,15 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
 
 
   const moveToDraft = async (row: AdminRow) => {
-    if (!supabase || !row.id || !definition.statusKey || !supportsDrafts || !access.edit
-      || (row[definition.statusKey] === "published" && !access.publish)) return;
+    if (!supabase || !row.id || !definition.statusKey || !supportsDrafts) return;
     if (!await confirm({
       title: `نقل ${definition.singular} إلى المسودات؟`,
       description: `سيختفي «${String(row[definition.titleKey] ?? "") }» من الموقع العام، لكن سيظل المحتوى محفوظًا بالكامل ويمكن تعديله أو نشره مرة أخرى.`,
       confirmLabel: "نقل إلى المسودات",
       tone: "danger",
     })) return;
-    const { data, error: moveError } = await supabase.from(definition.table).update({ [definition.statusKey]: "draft" }).eq("id", row.id).select("id").maybeSingle();
-    if (moveError || !data) setError(moveError?.message ?? "لم يُنقل السجل. تحقق من صلاحية التعديل.");
+    const { error: moveError } = await supabase.from(definition.table).update({ [definition.statusKey]: "draft" }).eq("id", row.id);
+    if (moveError) setError(moveError.message);
     else {
       setView("draft");
       await load();
@@ -613,7 +624,7 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
   };
 
   const uploadImage = async (field: FieldDefinition, file: File) => {
-    if (!access.manage || !field.storageBucket || uploadingField) return;
+    if (!field.storageBucket || uploadingField) return;
     setUploadingField(field.key);
     setError(null);
     try {
@@ -703,7 +714,7 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => void load()} disabled={loading} className="admin-button-secondary"><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />تحديث</button>
-          {access.create && <button type="button" onClick={() => void openNew()} className="admin-button-primary"><Plus className="h-3.5 w-3.5" />إضافة {definition.singular}</button>}
+          <button type="button" onClick={() => void openNew()} className="admin-button-primary"><Plus className="h-3.5 w-3.5" />إضافة {definition.singular}</button>
           {!supportsDrafts && visibleRows.length > 0 && (
             <label className="admin-button-ghost cursor-pointer">
               <input
@@ -721,7 +732,7 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
           {selectedIds.size > 0 && (
             <>
               <span className="text-[11.5px] font-bold text-red-200">تم تحديد {selectedIds.size}</span>
-              <button type="button" onClick={() => void deleteSelected()} disabled={deleting || !access.delete} className="admin-button-danger">
+              <button type="button" onClick={() => void deleteSelected()} disabled={deleting} className="admin-button-danger">
                 <Trash2 className="h-3.5 w-3.5" />حذف المحدد ({selectedIds.size})
               </button>
               <button type="button" onClick={() => setSelectedIds(new Set())} className="admin-button-ghost">الغاء التحديد</button>
@@ -760,11 +771,8 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
               <div key={field.key} className={`text-[11px] font-bold text-white/65 ${field.wide ? "md:col-span-2" : ""}`}>
                 <span>{field.label}{field.required && <span className="mr-1 text-brand-400" aria-hidden="true">*</span>}</span>
                 <Field
-                  field={field.key === definition.statusKey && !access.publish
-                    ? { ...field, options: field.options?.filter((option) => option.value !== "published") }
-                    : field}
+                  field={field}
                   value={form[field.key]}
-                  canManage={access.manage}
                   onChange={(value) => {
                     setError(null);
                     setForm((current) => ({ ...current, [field.key]: value }));
@@ -782,7 +790,7 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
           </div>
           <div className="mt-4 flex flex-col-reverse gap-2 border-t border-white/8 pt-4 sm:flex-row sm:justify-end">
             <button type="button" onClick={() => void closeEditor()} disabled={saving || Boolean(uploadingField)} className="admin-button-secondary justify-center">إلغاء</button>
-            <button type="submit" disabled={saving || Boolean(uploadingField) || !dirty || !canSave} className="admin-button-primary justify-center">
+            <button type="submit" disabled={saving || Boolean(uploadingField) || !dirty} className="admin-button-primary justify-center">
               {saving || uploadingField ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
               {uploadingField ? "جارٍ رفع الصورة" : saving ? "جارٍ الحفظ" : editingId ? "حفظ التعديلات" : "إنشاء المسودة"}
             </button>
@@ -799,7 +807,7 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
           {visibleRows.map((row) => {
             const status = definition.statusKey ? String(row[definition.statusKey] ?? "") : "";
             const slug = typeof row.slug === "string" && row.slug ? row.slug : null;
-            const publicPath = slug && definition.table === "portfolio_projects" ? `/portfolio/${slug}` : slug && definition.table === "blog_posts" ? `/blog/${slug}` : slug && definition.table === "jobs" ? `/jobs/${slug}` : slug && definition.table === "content_pages" ? `/pages/${slug}` : null;
+            const publicPath = slug && definition.table === "portfolio_projects" ? `/portfolio/${slug}` : slug && definition.table === "blog_posts" ? `/blog/${slug}` : slug && definition.table === "jobs" ? `/jobs/${slug}` : slug && definition.table === "courses" ? `/courses/${slug}` : slug && definition.table === "content_pages" ? `/pages/${slug}` : null;
             return (
               <div key={String(row.id)} className="flex flex-col gap-3 border-b border-white/8 bg-white/[0.018] px-4 py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-2.5">
@@ -823,10 +831,10 @@ export default function ResourceManager({ definition, draftOwnerId, access = def
                 <div className="flex shrink-0 items-center gap-1.5">
                   {publicPath && status === "published" && <a href={publicPath} target="_blank" rel="noreferrer" className="admin-icon-button" aria-label="فتح الصفحة"><ExternalLink className="h-3.5 w-3.5" /></a>}
                   {typeof row.file_path === "string" && row.file_path && <button type="button" onClick={() => void openStoredFile(row.file_path as string)} className="admin-icon-button" aria-label="فتح ملف PDF"><FileDown className="h-3.5 w-3.5" /></button>}
-                  {access.edit && (status !== "published" || access.publish) && <button type="button" onClick={() => void openEdit(row)} className="admin-icon-button" aria-label="تعديل"><Pencil className="h-3.5 w-3.5" /></button>}
-                  {access.delete && !supportsDrafts && <button type="button" onClick={() => void deleteSingle(row)} disabled={deleting} className="admin-icon-button text-red-300 hover:bg-red-500/10"><Trash2 className="h-3.5 w-3.5" /></button>}
-                  {access.edit && (status !== "published" || access.publish) && supportsDrafts && status !== "draft" && <button type="button" onClick={() => void moveToDraft(row)} className="admin-icon-button text-red-300 hover:bg-red-500/10" aria-label="نقل إلى المسودات" title="نقل إلى المسودات بدون حذف"><Trash2 className="h-3.5 w-3.5" /></button>}
-                  {access.delete && supportsDrafts && status === "draft" && <button type="button" onClick={() => void removeRow(row)} className="admin-icon-button text-red-300 hover:bg-red-500/10" aria-label="حذف نهائي" title="حذف المسودة نهائيًا"><Trash2 className="h-3.5 w-3.5" /></button>}
+                  <button type="button" onClick={() => void openEdit(row)} className="admin-icon-button" aria-label="تعديل"><Pencil className="h-3.5 w-3.5" /></button>
+                  {!supportsDrafts && <button type="button" onClick={() => void deleteSingle(row)} disabled={deleting} className="admin-icon-button text-red-300 hover:bg-red-500/10"><Trash2 className="h-3.5 w-3.5" /></button>}
+                  {supportsDrafts && status !== "draft" && <button type="button" onClick={() => void moveToDraft(row)} className="admin-icon-button text-red-300 hover:bg-red-500/10" aria-label="نقل إلى المسودات" title="نقل إلى المسودات بدون حذف"><Trash2 className="h-3.5 w-3.5" /></button>}
+                  {supportsDrafts && status === "draft" && <button type="button" onClick={() => void removeRow(row)} className="admin-icon-button text-red-300 hover:bg-red-500/10" aria-label="حذف نهائي" title="حذف المسودة نهائيًا"><Trash2 className="h-3.5 w-3.5" /></button>}
                 </div>
               </div>
             );

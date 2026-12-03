@@ -13,8 +13,8 @@ export function CalculatorOverview({ config, published, draftRevision, draftUpda
   busy: boolean;
   issues: string[];
   onGo: (view: "projects" | "sections" | "questions" | "prices" | "versions") => void;
-  onSave?: () => void;
-  onPublish?: () => void;
+  onSave: () => void;
+  onPublish: () => void;
 }) {
   const projects = config.projects.filter((project) => project.active && !project.archived);
   const sections = config.sections.filter((section) => section.active);
@@ -62,10 +62,10 @@ export function CalculatorOverview({ config, published, draftRevision, draftUpda
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {onSave && <button type="button" className="admin-button-secondary" disabled={!dirty || busy} onClick={onSave}>حفظ المسودة فقط</button>}
-        {onPublish && <button type="button" className="admin-button-primary" disabled={busy || issues.length > 0} onClick={onPublish}>
+        <button type="button" className="admin-button-secondary" disabled={!dirty || busy} onClick={onSave}>حفظ المسودة فقط</button>
+        <button type="button" className="admin-button-primary" disabled={busy || issues.length > 0} onClick={onPublish}>
           {dirty ? "حفظ ونشر" : "نشر المسودة"}
-        </button>}
+        </button>
         {published && <Link to="/project-calculator" className="admin-button-secondary">فتح الحاسبة العامة</Link>}
       </div>
       {issues.length > 0 && <p className="text-xs text-amber-200">النشر متوقف حتى إصلاح الملاحظات أدناه.</p>}

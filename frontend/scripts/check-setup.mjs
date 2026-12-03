@@ -34,12 +34,34 @@ add("مفتاح الخدمة (للسكربتات فقط)", Boolean(secret), "SUP
 
 if (base && anon) {
   try {
-    const r = await fetch(`${base}/rest/v1/blog_posts?select=id&limit=1`, {
+    const r = await fetch(`${base}/rest/v1/courses?select=id&limit=1`, {
       headers: { apikey: anon, Authorization: `Bearer ${anon}` },
     });
     add("الاتصال بقاعدة البيانات", r.ok, `HTTP ${r.status}`);
   } catch (e) {
     add("الاتصال بقاعدة البيانات", false, e.message);
+  }
+}
+
+if (base) {
+  try {
+    const r = await fetch(`${base}/functions/v1/lms-public/health`, {
+      headers: anon ? { apikey: anon } : {} },
+    );
+    add("Edge Function (lms-public)", r.ok, `HTTP ${r.status}`);
+  } catch (e) {
+    add("Edge Function (lms-public)", false, e.message);
+  }
+}
+
+if (base && secret) {
+  try {
+    const r = await fetch(`${base}/rest/v1/courses_course?select=id&limit=1`, {
+      headers: { apikey: secret, Authorization: `Bearer ${secret}` },
+    });
+    add("جداول الـ LMS", r.ok, r.ok ? "موجودة" : "غير موجودة — نفّذ migrations");
+  } catch (e) {
+    add("جداول الـ LMS", false, e.message);
   }
 }
 

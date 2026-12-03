@@ -1,18 +1,12 @@
 -- Run against the migrated database. All fixtures are rolled back.
 begin;
-insert into auth.users(id) values
- ('00000000-0000-4000-8000-000000000c03'), ('00000000-0000-4000-8000-000000000c05'),
- ('00000000-0000-4000-8000-000000000c07');
-insert into public.profiles(user_id, role, is_active) values
- ('00000000-0000-4000-8000-000000000c03','owner',true),
- ('00000000-0000-4000-8000-000000000c05','support',true),
- ('00000000-0000-4000-8000-000000000c07','viewer',true)
-on conflict (user_id) do update set role=excluded.role, is_active=excluded.is_active;
-insert into auth.sessions(id, user_id, created_at) values
- ('00000000-0000-4000-8000-000000000c04','00000000-0000-4000-8000-000000000c03',clock_timestamp()),
- ('00000000-0000-4000-8000-000000000c06','00000000-0000-4000-8000-000000000c05',clock_timestamp()),
- ('00000000-0000-4000-8000-000000000c08','00000000-0000-4000-8000-000000000c07',clock_timestamp());
-set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000c03","role":"authenticated","session_id":"00000000-0000-4000-8000-000000000c04"}';
+do $$
+declare reviewer uuid;
+begin
+  select id into reviewer from auth.users order by created_at limit 1;
+  if reviewer is null then raise exception 'CRM tests require one existing authenticated user'; end if;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',reviewer,'role','authenticated','app_metadata',jsonb_build_object('role','owner'))::text,true);
+end $$;
 set local role authenticated;
 
 insert into public.clients(id,name,next_follow_up) values('00000000-0000-4000-8000-000000000c01','CRM rollback test','2027-01-05');
@@ -60,7 +54,7 @@ begin
 end $$;
 
 -- Support can manage relationships, but cannot create financial transactions.
-set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000c05","role":"authenticated","session_id":"00000000-0000-4000-8000-000000000c06"}';
+do $$ begin perform set_config('request.jwt.claims',jsonb_set(current_setting('request.jwt.claims')::jsonb,'{app_metadata,role}','"support"')::text,true); end $$;
 update public.clients set company='Support edit' where id='00000000-0000-4000-8000-000000000c01';
 update public.crm_tasks set status='done' where client_id='00000000-0000-4000-8000-000000000c01';
 do $$ begin
@@ -73,7 +67,7 @@ do $$ begin
 end $$;
 
 -- A signed-in viewer must neither read nor insert CRM records.
-set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000c07","role":"authenticated","session_id":"00000000-0000-4000-8000-000000000c08"}';
+do $$ begin perform set_config('request.jwt.claims',jsonb_set(current_setting('request.jwt.claims')::jsonb,'{app_metadata,role}','"viewer"')::text,true); end $$;
 do $$ begin
   if exists(select 1 from public.crm_deals) or exists(select 1 from public.crm_contacts) or exists(select 1 from public.crm_tasks) or exists(select 1 from public.crm_activities) or exists(select 1 from public.crm_payments) or exists(select 1 from public.crm_invoices) then raise exception 'Viewer can read CRM'; end if;
   begin

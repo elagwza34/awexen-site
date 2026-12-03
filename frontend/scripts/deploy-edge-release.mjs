@@ -22,6 +22,7 @@ if (!functions.size || directories.length !== functions.size || directories.some
 }
 
 const prerequisites = [
+  ["202611270001_lms_atomic_instructor_assignment.sql", "public.lms_edge_write_course_instructor(uuid,uuid,uuid,boolean)"],
   ["202611270002_telemetry_hourly_aggregates.sql", "public.awexen_store_telemetry(text,text,text,text,text,text,text)"],
 ].filter(([migration]) => existsSync(resolve(source, "supabase/migrations", migration)));
 if (prerequisites.length) {

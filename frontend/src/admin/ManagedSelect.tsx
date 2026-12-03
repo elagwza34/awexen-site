@@ -13,7 +13,6 @@ export type ManagedSelectProps = {
   managerLabel?: string;
   value: string;
   required?: boolean;
-  canManage?: boolean;
   onChange: (value: string) => void;
   /**
    * بيتنادى لما الاختيار يتغير، عشان الحقول التانية (زي الإنجليزي)
@@ -35,7 +34,6 @@ export default function ManagedSelect({
   managerLabel,
   value,
   required,
-  canManage = true,
   onChange,
   onPick,
 }: ManagedSelectProps) {
@@ -85,14 +83,14 @@ export default function ManagedSelect({
         ))}
       </select>
       {syncing && <p className="mt-1 text-[10px] text-white/35">الاسم بالإنجليزي اتملّى تلقائيًا.</p>}
-      {canManage && <ManagedOptions
+      <ManagedOptions
         table={table}
         labelKey={labelKey}
         valueKey={valueKey}
         label={managerLabel ?? "إدارة العناصر"}
         onPick={handlePick}
         onChanged={load}
-      />}
+      />
     </div>
   );
 }

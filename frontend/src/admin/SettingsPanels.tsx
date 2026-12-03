@@ -4,7 +4,8 @@ import { defaultAdminSettings, readStoredSettings, writeStoredSettings, type Adm
 import { supabase } from "../lib/supabase";
 import type { AdminRole } from "./types";
 
-const managedSettings = new Set<keyof AdminSettings>(["analyticsId", "metaPixelId", "googleTagId", "customHead"]);
+const SITE_SETTINGS_COLUMNS =
+  "name,brand_ar,tagline,description,address,email,phones,hours,whatsapp,instagram,facebook,tiktok,primary_color,seo_title,seo_description,canonical_url,analytics_id,meta_pixel_id,google_tag_id,custom_head";
 
 const inputClass = "mt-1.5 w-full rounded-lg border border-white/10 bg-ink-950/70 px-3 py-2.5 text-[12px] text-white outline-none focus:border-brand-500";
 
@@ -31,9 +32,7 @@ const dbToForm = (row: Record<string, unknown>): AdminSettings => ({
   customHead: String(row.custom_head ?? defaultAdminSettings.customHead),
 });
 
-export function SiteSettingsPanel({ canEdit, canViewSensitive, canManage }: {
-  canEdit: boolean; canViewSensitive: boolean; canManage: boolean;
-}) {
+export function SiteSettingsPanel() {
   const [form, setForm] = useState<AdminSettings>({ ...defaultAdminSettings, ...readStoredSettings() });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -42,8 +41,7 @@ export function SiteSettingsPanel({ canEdit, canViewSensitive, canManage }: {
   const load = useCallback(async () => {
     setLoading(true);
     if (supabase) {
-      const { data, error } = await supabase.rpc("awexen_read_site_settings");
-      if (error) setMessage(error.message);
+      const { data } = await supabase.from("site_settings").select(SITE_SETTINGS_COLUMNS).eq("id", 1).maybeSingle();
       if (data) setForm(dbToForm(data));
     }
     setLoading(false);
@@ -55,10 +53,10 @@ export function SiteSettingsPanel({ canEdit, canViewSensitive, canManage }: {
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!supabase || !canEdit) return;
     setSaving(true);
     setMessage(null);
     const payload = {
+      id: 1,
       name: form.name,
       brand_ar: form.brandAr,
       tagline: form.tagline,
@@ -75,29 +73,21 @@ export function SiteSettingsPanel({ canEdit, canViewSensitive, canManage }: {
       seo_title: form.seoTitle,
       seo_description: form.seoDescription,
       canonical_url: form.canonicalUrl,
-      ...(canViewSensitive && canManage ? {
-        analytics_id: form.analyticsId,
-        meta_pixel_id: form.metaPixelId,
-        google_tag_id: form.googleTagId,
-      } : {}),
-    };
+      analytics_id: form.analyticsId,
+      meta_pixel_id: form.metaPixelId,
+  google_tag_id: form.googleTagId,
+  custom_head: form.customHead,
+};
 
     if (supabase) {
-      const { error } = await supabase.rpc("awexen_save_site_settings", { patch: payload });
+      const { error } = await supabase.from("site_settings").upsert(payload, { onConflict: "id" });
       if (error) {
         setMessage(error.message);
         setSaving(false);
         return;
       }
     }
-    const stored = readStoredSettings();
-    writeStoredSettings(canViewSensitive && canManage ? form : {
-      ...form,
-      analyticsId: stored.analyticsId ?? defaultAdminSettings.analyticsId,
-      metaPixelId: stored.metaPixelId ?? defaultAdminSettings.metaPixelId,
-      googleTagId: stored.googleTagId ?? defaultAdminSettings.googleTagId,
-      customHead: stored.customHead ?? defaultAdminSettings.customHead,
-    });
+    writeStoredSettings(form);
     window.dispatchEvent(new Event("awexen-settings-updated"));
     setMessage("تم حفظ إعدادات الموقع.");
     setSaving(false);
@@ -121,51 +111,44 @@ export function SiteSettingsPanel({ canEdit, canViewSensitive, canManage }: {
         {loading && <Loader2 className="h-4 w-4 animate-spin text-white/40" />}
       </div>
       <div className="grid gap-3 md:grid-cols-2">
-        {fields.filter((field) => canViewSensitive || !managedSettings.has(field.key)).map((field) => (
+        {fields.map((field) => (
           <label key={field.key} className={`text-[11px] font-bold text-white/65 ${field.wide ? "md:col-span-2" : ""}`}>
             {field.label}
-            {field.type === "textarea" ? <textarea disabled={!canEdit} rows={4} value={form[field.key]} onChange={set(field.key)} className={`${inputClass} resize-y leading-6`} /> : <input disabled={!canEdit || (managedSettings.has(field.key) && !canManage)} value={form[field.key]} onChange={set(field.key)} className={inputClass} dir={field.key === "canonicalUrl" ? "ltr" : undefined} />}
+            {field.type === "textarea" ? <textarea rows={4} value={form[field.key]} onChange={set(field.key)} className={`${inputClass} resize-y leading-6`} /> : <input value={form[field.key]} onChange={set(field.key)} className={inputClass} dir={field.key === "canonicalUrl" ? "ltr" : undefined} />}
           </label>
         ))}
       </div>
       <div className="flex items-center justify-between border-t border-white/8 pt-4">
         <p className={`text-[11px] ${message?.startsWith("تم") ? "text-emerald-300" : "text-red-300"}`}>{message}</p>
-        <button disabled={saving || loading || !canEdit} className="admin-button-primary">{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}حفظ الإعدادات</button>
+        <button disabled={saving} className="admin-button-primary">{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}حفظ الإعدادات</button>
       </div>
     </form>
   );
 }
 
-export function PricingSettingsPanel({ canEdit }: { canEdit: boolean }) {
+export function PricingSettingsPanel() {
   const [form, setForm] = useState({ installments_enabled: true, installment_markup_percent: 30, installment_count: 3 });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supabase) return;
-    void supabase.rpc("awexen_read_installment_policy").maybeSingle().then(({ data, error }) => {
-      if (error) setMessage(error.message);
-      const row = data as Partial<typeof form> | null;
-      if (row) setForm({ installments_enabled: Boolean(row.installments_enabled), installment_markup_percent: Number(row.installment_markup_percent), installment_count: Number(row.installment_count) });
+    void supabase.from("pricing_settings").select("*").eq("id", 1).maybeSingle().then(({ data }) => {
+      if (data) setForm({ installments_enabled: Boolean(data.installments_enabled), installment_markup_percent: Number(data.installment_markup_percent), installment_count: Number(data.installment_count) });
     });
   }, []);
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!supabase || !canEdit) return;
+    if (!supabase) return;
     setSaving(true);
-    const { error } = await supabase.rpc("awexen_update_installment_policy", {
-      enabled: form.installments_enabled,
-      markup: form.installment_markup_percent,
-      installments: form.installment_count,
-    });
+    const { error } = await supabase.from("pricing_settings").upsert({ id: 1, ...form }, { onConflict: "id" });
     setMessage(error ? error.message : "تم تحديث سياسة التقسيط.");
     setSaving(false);
   };
 
   return (
     <form onSubmit={save} className="space-y-5">
-      <fieldset disabled={!canEdit} className="space-y-5">
       <div className="border-b border-white/8 pb-4"><h2 className="text-[17px] font-extrabold">التسعير والتقسيط</h2><p className="mt-1 text-[11.5px] text-white/45">الإعداد الحالي ينعكس مباشرة على قسم الأسعار وتسجيل الكورسات.</p></div>
       <label className="flex items-center justify-between rounded-xl border border-white/8 bg-white/[0.02] p-4 text-[12px] font-bold text-white/70">إتاحة التقسيط<input type="checkbox" checked={form.installments_enabled} onChange={(event) => setForm((current) => ({ ...current, installments_enabled: event.target.checked }))} className="h-4 w-4 accent-orange-500" /></label>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -174,7 +157,6 @@ export function PricingSettingsPanel({ canEdit }: { canEdit: boolean }) {
       </div>
       <div className="rounded-xl border border-brand-500/20 bg-brand-500/[0.05] p-4 text-[11.5px] leading-6 text-white/60">مثال: سعر أساسي 10,000 مع زيادة {form.installment_markup_percent}% يصبح إجمالي التقسيط {(10000 * (1 + form.installment_markup_percent / 100)).toLocaleString("en-US")} على {form.installment_count} دفعات.</div>
       <div className="flex items-center justify-between border-t border-white/8 pt-4"><p className={`text-[11px] ${message?.startsWith("تم") ? "text-emerald-300" : "text-red-300"}`}>{message}</p><button disabled={saving} className="admin-button-primary">{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}حفظ</button></div>
-      </fieldset>
     </form>
   );
 }
@@ -204,13 +186,7 @@ export function UsersPanel() {
   const saveAccess = async (row: ProfileRow) => {
     if (!supabase) return;
     const { error } = await supabase.rpc("set_awexen_user_access", { target_user_id: row.user_id, new_role: row.role, active: row.is_active });
-    setMessage(error ? error.message : "تم تحديث الصلاحية. تتطلب إعادة التفعيل تسجيل دخول جديدًا.");
-  };
-
-  const revokeStaffSessions = async (row: ProfileRow) => {
-    if (!supabase || !window.confirm("هل تريد إلغاء وصول هذا المستخدم إلى لوحة الإدارة من جلساته الحالية؟")) return;
-    const { error } = await supabase.rpc("awexen_revoke_employee_sessions", { target_user_id: row.user_id });
-    setMessage(error ? error.message : "تم إلغاء وصول الجلسات الحالية إلى لوحة الإدارة.");
+    setMessage(error ? error.message : "تم تحديث الصلاحية. تظهر للمستخدم بعد تسجيل الدخول مرة أخرى.");
   };
 
   return (
@@ -226,9 +202,6 @@ export function UsersPanel() {
               <select value={row.role} onChange={(event) => setRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, role: event.target.value as AdminRole } : item))} className="rounded-lg border border-white/10 bg-ink-950 px-3 py-2 text-[11px] text-white/70 outline-none">{roles.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}</select>
               <label className="flex items-center gap-2 text-[10.5px] text-white/55"><input type="checkbox" checked={row.is_active} onChange={(event) => setRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, is_active: event.target.checked } : item))} className="h-4 w-4 accent-orange-500" />نشط</label>
               <button type="button" onClick={() => void saveAccess(row)} className="admin-button-secondary"><Check className="h-3.5 w-3.5" />تطبيق</button>
-              {row.role !== "owner" && row.role !== "viewer" && (
-                <button type="button" onClick={() => void revokeStaffSessions(row)} className="admin-button-secondary">إلغاء جلسات الإدارة</button>
-              )}
             </div>
           ))}
         </div>

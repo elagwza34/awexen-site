@@ -60,7 +60,7 @@ function formatDate(value: string | null) {
   return new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
-export default function AiChatPanel({ canEdit, canTest }: { canEdit: boolean; canTest: boolean }) {
+export default function AiChatPanel() {
   const { confirm, confirmDialog } = useConfirmDialog();
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [enabled, setEnabled] = useState(true);
@@ -110,7 +110,7 @@ export default function AiChatPanel({ canEdit, canTest }: { canEdit: boolean; ca
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!supabase || saving || !canEdit) return;
+    if (!supabase || saving) return;
     setSaving(true);
     setError(null);
     setNotice(null);
@@ -137,7 +137,7 @@ export default function AiChatPanel({ canEdit, canTest }: { canEdit: boolean; ca
   };
 
   const clearKey = async () => {
-    if (!supabase || !canEdit) return;
+    if (!supabase) return;
     const approved = await confirm({
       title: "مسح مفتاح API؟",
       description: "هيتوقف المساعد عن الرد لحد ما تضيف مفتاح جديد. باقي الإعدادات هتفضل زي ما هي.",
@@ -167,7 +167,7 @@ export default function AiChatPanel({ canEdit, canTest }: { canEdit: boolean; ca
   };
 
   const test = async () => {
-    if (!supabase || testing || !canTest) return;
+    if (!supabase || testing) return;
     setTesting(true);
     setTestResult(null);
     setTestError(null);
@@ -259,7 +259,6 @@ export default function AiChatPanel({ canEdit, canTest }: { canEdit: boolean; ca
           </div>
 
           <form onSubmit={save} className="space-y-4">
-            <fieldset disabled={!canEdit} className="space-y-4">
             <label className="flex items-start gap-3 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-3">
               <input
                 type="checkbox"
@@ -322,25 +321,24 @@ export default function AiChatPanel({ canEdit, canTest }: { canEdit: boolean; ca
               </label>
             </div>
 
-            </fieldset>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/8 pt-4">
               <p className="text-[11px] text-emerald-300">{notice}</p>
               <div className="flex flex-wrap gap-2">
-                <button type="submit" disabled={saveDisabled || !canEdit} className="admin-button-primary">
+                <button type="submit" disabled={saveDisabled} className="admin-button-primary">
                   {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                   حفظ الإعدادات
                 </button>
                 <button
                   type="button"
                   onClick={() => void test()}
-                  disabled={testDisabled || !canTest}
+                  disabled={testDisabled}
                   title={status?.has_key ? undefined : "احفظ مفتاحًا أولًا"}
                   className="admin-button-secondary"
                 >
                   {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PlugZap className="h-3.5 w-3.5" />}
                   اختبار الاتصال
                 </button>
-                {status?.has_key && canEdit && (
+                {status?.has_key && (
                   <button
                     type="button"
                     onClick={() => void clearKey()}

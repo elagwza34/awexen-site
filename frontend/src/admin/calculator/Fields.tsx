@@ -5,7 +5,6 @@ export const fieldGrid = "grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3";
 
 type Currency = { minorUnits: number; currency: string };
 const CurrencyContext = createContext<Currency>({ minorUnits: 2, currency: "EGP" });
-export const CalculatorStructureAccess = createContext({ canCreate: false, canDelete: false });
 
 export function CalculatorCurrencyProvider({ value, children }: { value: Currency; children: ReactNode }) {
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
@@ -97,7 +96,6 @@ export function EditList<T>({ title, items, onChange, create, render, label, dup
   onDuplicate?: (item: T) => void;
   keyFor?: (item: T, index: number) => string | number;
 }) {
-  const { canCreate, canDelete } = useContext(CalculatorStructureAccess);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   function move(from: number, to: number) {
     if (from === to || to < 0 || to >= items.length) return;
@@ -107,7 +105,7 @@ export function EditList<T>({ title, items, onChange, create, render, label, dup
     onChange(reordered);
   }
   return <div className="grid gap-2">
-    <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{title}</h3><button className="admin-button-secondary" type="button" disabled={!canCreate} onClick={() => onChange([...items, create()])}>إضافة</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{title}</h3><button className="admin-button-secondary" type="button" onClick={() => onChange([...items, create()])}>إضافة</button></div>
     {items.map((item, index) => <details key={keyFor?.(item, index) ?? index}
       onDragOver={(event) => { if (draggedIndex !== null) event.preventDefault(); }}
       onDrop={(event) => { event.preventDefault(); if (draggedIndex !== null) move(draggedIndex, index); setDraggedIndex(null); }}
@@ -120,11 +118,11 @@ export function EditList<T>({ title, items, onChange, create, render, label, dup
         <div className="flex flex-wrap gap-2">
           <button type="button" className="admin-button-secondary" disabled={index === 0} onClick={() => move(index, index - 1)}>لأعلى</button>
           <button type="button" className="admin-button-secondary" disabled={index === items.length - 1} onClick={() => move(index, index + 1)}>لأسفل</button>
-          {(onDuplicate || duplicate) && <button type="button" disabled={!canCreate} className="admin-button-secondary" onClick={() => {
+          {(onDuplicate || duplicate) && <button type="button" className="admin-button-secondary" onClick={() => {
             if (onDuplicate) onDuplicate(item);
             else if (duplicate) onChange([...items, duplicate(item)]);
           }}>تكرار</button>}
-          <button type="button" disabled={!canDelete} className="admin-button-secondary" onClick={() => onChange(items.filter((_, itemIndex) => index !== itemIndex))}>حذف</button>
+          <button type="button" className="admin-button-secondary" onClick={() => onChange(items.filter((_, itemIndex) => index !== itemIndex))}>حذف</button>
         </div>
       </div>
     </details>)}

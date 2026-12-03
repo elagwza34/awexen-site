@@ -1,6 +1,8 @@
 import { type Client, type Invoice, type Payment } from './model';
 
-export function printInvoice(popup: Window, invoice: Invoice, client: Client, payments: Payment[]) {
+export function printInvoice(invoice: Invoice, client: Client, payments: Payment[]) {
+  const popup=window.open('','_blank','width=900,height=800');
+  if(!popup) throw new Error('اسمح بالنوافذ المنبثقة لطباعة الفاتورة.');
   const escape=(value:unknown)=>String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
   const enMoney=(n:number)=>new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
   const enDate=(value:string)=>{const d=new Date(value);return Number.isNaN(d.getTime())?String(value ?? ''):d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});};

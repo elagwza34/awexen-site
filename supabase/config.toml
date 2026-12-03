@@ -6,6 +6,12 @@ verify_jwt = false
 [functions.ai-chat-test]
 verify_jwt = true
 
+[functions.lms-public]
+verify_jwt = false
+
+[functions.lms-api]
+verify_jwt = true
+
 [functions.extract-knowledge-pdf]
 verify_jwt = true
 
@@ -19,7 +25,4 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.client-events]
-verify_jwt = false
-
-[functions.employee-management]
 verify_jwt = false

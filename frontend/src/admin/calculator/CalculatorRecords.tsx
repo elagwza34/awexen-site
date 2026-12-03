@@ -47,7 +47,7 @@ function time(timestamp: string) {
   return new Date(timestamp).toLocaleString();
 }
 
-export function CalculatorRecords({ view, canEdit }: { view: RecordView; canEdit: boolean }) {
+export function CalculatorRecords({ view }: { view: RecordView }) {
   const [records, setRecords] = useState<Records | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [error, setError] = useState("");
@@ -62,7 +62,7 @@ export function CalculatorRecords({ view, canEdit }: { view: RecordView; canEdit
         .then((data) => { if (!cancelled) setMetrics(data.metrics); })
         .catch((failure: Error) => { if (!cancelled) setError(failure.message); });
     } else {
-      void calculatorAdminRequest<Records>("admin-records", { view, offset })
+      void calculatorAdminRequest<Records>("admin-records", { offset })
         .then((data) => { if (!cancelled) setRecords(data); })
         .catch((failure: Error) => { if (!cancelled) setError(failure.message); });
     }
@@ -76,7 +76,6 @@ export function CalculatorRecords({ view, canEdit }: { view: RecordView; canEdit
   }
 
   async function changeStatus(lead: Lead, status: string) {
-    if (!canEdit) return;
     setSaving(lead.id);
     setError("");
     try {
@@ -116,7 +115,7 @@ export function CalculatorRecords({ view, canEdit }: { view: RecordView; canEdit
         <p className="font-semibold">{time(lead.created_at)}{lead.quote_request_id && ` · طلب وارد ${lead.quote_request_id}`}
           {reference && ` · ${reference}`}</p>
         <dl className="grid gap-1">{Object.entries(lead.details).filter(([, value]) => typeof value === "string" && value).map(([key, value]) => <div key={key}><dt className="inline font-medium">{label(detailLabels, key)} </dt><dd className="inline break-words">{String(value)}</dd></div>)}</dl>
-        <fieldset disabled={saving !== null || !canEdit} className="max-w-xs">
+        <fieldset disabled={saving !== null} className="max-w-xs">
           <SelectField label="حالة الطلب" options={statuses} value={lead.status} onChange={(value) => void changeStatus(lead, value)} />
         </fieldset>
       </article>;

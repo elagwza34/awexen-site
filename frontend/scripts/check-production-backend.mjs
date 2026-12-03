@@ -16,6 +16,10 @@ export function productionProject() {
 export async function verifyBackend({ url, key }, fetcher = fetch) {
   const headers = { apikey: key, "Content-Type": "application/json" };
   const requests = [
+    ["LMS database readiness", "lms-public/health/ready", 200, undefined,
+      (body) => body?.ok === true && body.checks?.database === true && body.checks?.edge_function === true],
+    ["Anonymous LMS access denied", "lms-api?path=me", 401, undefined,
+      (body) => Boolean(body && typeof body === "object" && !Array.isArray(body))],
     ["Calculator published configuration", "project-calculator", 200, { action: "config" },
       (body) => (body?.versionId === null && body.config === null) ||
         (typeof body?.versionId === "string" && Array.isArray(body.config?.projects))],

@@ -52,7 +52,16 @@ const Blog = lazyWithRetry(() => import("./pages/Blog"));
 const BlogArticle = lazyWithRetry(() => import("./pages/Blog").then((module) => ({ default: module.BlogArticle })));
 const Jobs = lazyWithRetry(() => import("./pages/Jobs"));
 const JobDetail = lazyWithRetry(() => import("./pages/Jobs").then((module) => ({ default: module.JobDetail })));
+const Courses = lazyWithRetry(() => import("./pages/Courses"));
+const CourseDetail = lazyWithRetry(() => import("./pages/Courses").then((module) => ({ default: module.CourseDetail })));
+const CourseCheckout = lazyWithRetry(() => import("./pages/CourseCheckout"));
+const InstructorDashboard = lazyWithRetry(() => import("./pages/InstructorDashboard"));
+const StudentDashboard = lazyWithRetry(() => import("./pages/StudentDashboard"));
 const DynamicPage = lazyWithRetry(() => import("./pages/DynamicPage"));
+const LearningAuth = lazyWithRetry(() => import("./pages/Learning").then((module) => ({ default: module.LearningAuth })));
+const LearningGuard = lazyWithRetry(() => import("./pages/Learning").then((module) => ({ default: module.LearningGuard })));
+const LearningErrorBoundary = lazyWithRetry(() => import("./pages/Learning").then((module) => ({ default: module.LearningErrorBoundary })));
+const LessonPlayer = lazyWithRetry(() => import("./pages/Learning").then((module) => ({ default: module.LessonPlayer })));
 const AiChat = lazyWithRetry(() => import("./pages/AiChat"));
 const QueryOutlet = lazyWithRetry(() => import("./components/QueryOutlet"));
 
@@ -170,7 +179,7 @@ function AwexenAdminRoute() {
       </section>
     );
   }
-  if (access.role !== "admin") return <Navigate to="/" replace />;
+  if (access.role !== "admin") return <Navigate to={access.path} replace />;
   if (!adminUnlocked) {
     return (
       <AdminLogin
@@ -232,6 +241,11 @@ export default function App() {
   );
 }
 
+function LegacyLoginRedirect() {
+  const location = useLocation();
+  return <Navigate to={{ pathname: "/login", search: location.search, hash: location.hash }} replace />;
+}
+
 function LegacyAdminRedirect() {
   const location = useLocation();
   return <Navigate to={{ pathname: "/awexen", search: location.search, hash: location.hash }} replace />;
@@ -242,11 +256,14 @@ function AppShell() {
   const { lang } = useLanguage();
   const isAdminRoute = pathname === "/awexen" || pathname.startsWith("/awexen/")
     || pathname === "/admin" || pathname.startsWith("/admin/");
+  const isLearningRoute = pathname === "/learn" || pathname.startsWith("/learn/");
+  const isInstructorRoute = pathname === "/instructor" || pathname.startsWith("/instructor/");
+  const isLoginRoute = pathname === "/login";
   const isChatRoute = pathname === "/chat" || pathname.startsWith("/chat/");
   const isClientOfferRoute = isOfferPath(pathname);
   const isCalculatorRoute = pathname.replace(/\/$/, "") === "/project-calculator";
-  const isStandaloneRoute = isAdminRoute || isChatRoute || isClientOfferRoute || pathname === "/reset-password";
-  const isLightPortal = isClientOfferRoute;
+  const isStandaloneRoute = isAdminRoute || isLearningRoute || isInstructorRoute || isLoginRoute || isChatRoute || isClientOfferRoute || pathname === "/reset-password";
+  const isLightPortal = isLearningRoute || isInstructorRoute || isClientOfferRoute;
 
   return (
     <>
@@ -285,8 +302,22 @@ function AppShell() {
             <Route path="/blog/:slug" element={<BlogArticle />} />
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/jobs/:slug" element={<JobDetail />} />
+            <Route path="/courses" element={<Courses />} />
+            <Route path="/courses/:slug" element={<CourseDetail />} />
             <Route element={<QueryOutlet />}>
-              <Route path="/login" element={<LegacyAdminRedirect />} />
+              <Route path="/login" element={<LearningAuth />} />
+              <Route path="/learn/login" element={<LegacyLoginRedirect />} />
+              <Route element={
+                <LearningErrorBoundary>
+                  <LearningGuard />
+                </LearningErrorBoundary>
+              }>
+                <Route path="/checkout/:slug" element={<CourseCheckout />} />
+                <Route path="/learn" element={<DashboardThemeProvider><StudentDashboard /></DashboardThemeProvider>} />
+                <Route path="/learn/enrollments/:enrollmentId" element={<LessonPlayer />} />
+                <Route path="/learn/enrollments/:enrollmentId/lessons/:lessonId" element={<LessonPlayer />} />
+                <Route path="/instructor" element={<DashboardThemeProvider><InstructorDashboard /></DashboardThemeProvider>} />
+              </Route>
               <Route path="/awexen" element={<DashboardThemeProvider><AwexenAdminRoute /></DashboardThemeProvider>} />
               <Route path="/:offerSlug" element={isClientOfferRoute ? <PublicOffer /> : <NotFound />} />
             </Route>

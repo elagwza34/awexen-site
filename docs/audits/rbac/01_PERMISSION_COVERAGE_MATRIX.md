@@ -44,3 +44,4 @@
 | CMS visual preview and content backend | `CmsContext.tsx:139–205`, `lib/cms.ts:277–398`, and `202610030001_cms_sections.sql`. Preview messages and content reads have their own boundary. Database edits use fixed-role policies. |
 | External/provider functions | `form-notify` and `support-push` use internal request controls and do not share a configurable employee permission list. `ask-awexen`, `lms-public`, telemetry ingestion and the public calculator have separate public contracts. |
 | Django retained API | `backend/apps/accounts/urls.py:6` exposes current user, and `backend/awexen_api/urls.py:5–11` mounts legacy domain routes. Django tables appearing in production do not demonstrate an active staff permission management API. |
+

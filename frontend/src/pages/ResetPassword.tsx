@@ -1,13 +1,18 @@
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Loader2, Lock, Mail } from "lucide-react";
-import { passwordCallback, supabase } from "../lib/supabase";
+import { supabase } from "../lib/supabase";
 
 export default function ResetPassword() {
+  const [searchParams] = useSearchParams();
   const [step, setStep] = useState<"set" | "success" | "error">("set");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  const accessToken = searchParams.get("access_token");
+  const type = searchParams.get("type");
 
   useEffect(() => {
     if (!supabase) {
@@ -15,12 +20,13 @@ export default function ResetPassword() {
       setMessage("خدمة تسجيل الدخول غير مهيأة.");
       return;
     }
-    const type = passwordCallback?.get("type");
-    if (!passwordCallback?.get("access_token") || (type !== "invite" && type !== "recovery")) {
+    // رابط إعادة التعيين من Supabase يضبط الجلسة تلقائياً عند فتح الصفحة.
+    // لو مفيش access_token أو نوع الرابط ليس recovery، الرابط غير صالح.
+    if (!accessToken || type !== "recovery") {
       setStep("error");
       setMessage("رابط إعادة التعيين غير صالح أو منتهي الصلاحية.");
     }
-  }, []);
+  }, [accessToken, type]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -36,17 +42,14 @@ export default function ResetPassword() {
     setSubmitting(true);
     setMessage(null);
     try {
-      const token = passwordCallback?.get("access_token");
-      const callback = token ? await supabase.auth.getUser(token) : null;
-      const { data: identity, error: sessionError } = await supabase.auth.getUser();
-      if (!callback?.data.user || callback.error || sessionError || identity.user?.id !== callback.data.user.id) {
+      const { data: session, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.session) {
         throw new Error("جلسة إعادة التعيين منتهية. اطلب رابطاً جديداً.");
       }
 
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
 
-      passwordCallback?.delete("access_token");
       setStep("success");
     } catch (err: any) {
       setMessage(err?.message || "تعذر إعادة تعيين كلمة المرور. حاول مرة أخرى.");

@@ -88,7 +88,7 @@ export async function deleteAdminRecords(
 }
 
 const STORAGE_MARKER = "/storage/v1/object/public/";
-const REMOVABLE_BUCKETS = new Set(["portfolio-media", "client-logos", "knowledge-files"]);
+const REMOVABLE_BUCKETS = new Set(["course-images", "portfolio-media", "client-logos", "knowledge-files"]);
 
 function parsePublicStorageUrl(url: string) {
   const markerIndex = url.indexOf(STORAGE_MARKER);
@@ -109,6 +109,7 @@ function parsePublicStorageUrl(url: string) {
 const FILE_REFERENCE_COLUMNS: Array<[string, string]> = [
   ["portfolio_projects", "image_url"],
   ["blog_posts", "featured_image"],
+  ["courses", "featured_image"],
   ["trusted_logos", "logo_url"],
   ["job_applications", "cv_url"],
 ];

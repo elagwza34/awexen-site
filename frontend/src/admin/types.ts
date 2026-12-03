@@ -16,6 +16,10 @@ export type SectionKey =
   | "trusted_logos"
   | "jobs"
   | "applications"
+  | "courses"
+  | "lms"
+  | "enrollments"
+  | "approvals"
   | "knowledge"
   | "ai"
   | "inquiries"
@@ -32,7 +36,7 @@ export type FieldDefinition = {
   key: string;
   label: string;
   type?: "text" | "textarea" | "number" | "url" | "image" | "date" | "datetime-local" | "select" | "managed-select" | "checkbox";
-  storageBucket?: "portfolio-media" | "client-logos";
+  storageBucket?: "course-images" | "portfolio-media" | "client-logos";
   placeholder?: string;
   required?: boolean;
   nullable?: boolean;
@@ -53,7 +57,6 @@ export type FieldDefinition = {
 
 export type ResourceDefinition = {
   table: string;
-  readRpc?: string;
   title: string;
   singular: string;
   description: string;

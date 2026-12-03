@@ -75,6 +75,7 @@ const columns = [
     title: { ar: "المعرفة والفرص", en: "Knowledge & Opportunities" },
     links: visibleLinks([
       { label: { ar: "المدونة", en: "Blog" }, to: "/blog" },
+      { label: { ar: "الكورسات", en: "Courses" }, to: "/courses" },
       { label: { ar: "الوظائف", en: "Jobs" }, to: "/jobs" },
     ]),
   },

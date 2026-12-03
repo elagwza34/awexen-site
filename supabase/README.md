@@ -1,5 +1,16 @@
-﻿# Supabase
+# Awexen Supabase backend
 
-Deploy the functions listed in `config.toml`. Apply versioned migrations in order against the reconciled AWEXEN schema. Prior migrations remain in the ledger for reproducible upgrades.
+## Functions
 
-See the [removal and recovery plan](../docs/audits/lms-removal/README.md) for the retired database objects, Storage tasks and verification gates.
+- `lms-public`: public health/readiness.
+- `lms-api`: authenticated student, instructor and administration API.
+- `ask-awexen`: public knowledge-grounded chat.
+- `extract-knowledge-pdf`: authenticated CMS editor PDF extraction.
+
+## Database
+
+Run `migrations/202608280001_lms_identity_security.sql` then `migrations/202608280002_lms_transactions.sql`. They preserve the existing LMS data and add the Auth identity bridge, RLS, Storage policies and transactional RPCs.
+
+## Deploy
+
+See `docs/deployment-supabase-hostinger.md` from the repository root.

@@ -152,11 +152,7 @@ function QuoteDetails({ row }: { row: QuoteRow }) {
     </div>
   );
 }
-export default function QuoteInbox({ canDelete, canEdit, canExport }: {
-  canDelete: boolean;
-  canEdit: boolean;
-  canExport: boolean;
-}) {
+export default function QuoteInbox({ canDelete = false }: { canDelete?: boolean }) {
   const { confirm, confirmDialog } = useConfirmDialog();
   const [rows, setRows] = useState<QuoteRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -213,15 +209,15 @@ export default function QuoteInbox({ canDelete, canEdit, canExport }: {
     setRows((current) => current.map((row) => (row.id === id ? { ...row, ...values } : row)));
 
   const changeStatus = async (row: QuoteRow, status: string) => {
-    if (!supabase || row.id === undefined || !canEdit) return;
+    if (!supabase || row.id === undefined) return;
     setBusyId(row.id);
-    const { data, error: updateError } = await supabase
+    const { error: updateError } = await supabase
       .from("quote_requests")
       .update({ status, updated_at: new Date().toISOString() })
-      .eq("id", row.id).select("id").maybeSingle();
+      .eq("id", row.id);
     setBusyId(null);
-    if (updateError || !data) {
-      setError(updateError?.message ?? "لم يعد تعديل هذا الطلب متاحًا.");
+    if (updateError) {
+      setError(updateError.message);
       return;
     }
     patch(row.id, { status });
@@ -229,12 +225,12 @@ export default function QuoteInbox({ canDelete, canEdit, canExport }: {
   };
 
   const saveQuote = async () => {
-    if (!supabase || open?.id === undefined || !canEdit) return;
+    if (!supabase || open?.id === undefined) return;
     const amount = Number(quoteAmount.replace(/[^\d.]/g, ""));
     const clean = Number.isFinite(amount) && amount > 0 ? amount : null;
     const stamp = new Date().toISOString();
     setBusyId(open.id);
-    const { data, error: updateError } = await supabase
+    const { error: updateError } = await supabase
       .from("quote_requests")
       .update({
         status: "quoted",
@@ -243,10 +239,10 @@ export default function QuoteInbox({ canDelete, canEdit, canExport }: {
         quote_sent_at: stamp,
         updated_at: stamp,
       })
-      .eq("id", open.id).select("id").maybeSingle();
+      .eq("id", open.id);
     setBusyId(null);
-    if (updateError || !data) {
-      setError(updateError?.message ?? "لم يعد تعديل هذا الطلب متاحًا.");
+    if (updateError) {
+      setError(updateError.message);
       return;
     }
     patch(open.id, {
@@ -256,17 +252,6 @@ export default function QuoteInbox({ canDelete, canEdit, canExport }: {
       quote_sent_at: stamp,
     });
     setNotice("تم حفظ عرض السعر. استخدم زر «رد على العميل» لإرساله.");
-  };
-
-  const printQuote = async (id: number) => {
-    if (!supabase || !canExport) return;
-    const { data, error: exportError } = await supabase.rpc("awexen_quote_for_print", { quote_id: id }).maybeSingle();
-    if (exportError || !data) {
-      setError(exportError?.message ?? "لم يعد تصدير هذا الطلب متاحًا.");
-      return;
-    }
-    patch(id, data as QuoteRow);
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.print()));
   };
 
   const filteredRows = useMemo(() => {
@@ -570,9 +555,9 @@ export default function QuoteInbox({ canDelete, canEdit, canExport }: {
             </div>
 
             <div className="no-print mt-5 flex flex-wrap items-center gap-2 border-t border-white/8 pt-4">
-              {canExport && open.id !== undefined && <button type="button" onClick={() => void printQuote(open.id!)} className="admin-button-secondary">
+              <button type="button" onClick={() => window.print()} className="admin-button-secondary">
                 <FileDown className="h-3.5 w-3.5" />تحميل PDF
-              </button>}
+              </button>
               {open.email && (
                 <a
                   href={`mailto:${open.email}?subject=${encodeURIComponent("عرض سعر مشروعك — Awexen")}`}
@@ -582,7 +567,7 @@ export default function QuoteInbox({ canDelete, canEdit, canExport }: {
                 </a>
               )}
               <span className="mx-1 hidden h-4 w-px bg-white/10 sm:block" />
-              {canEdit && STATUSES.filter((s) => s.value !== (open.status ?? "new")).map((s) => (
+              {STATUSES.filter((s) => s.value !== (open.status ?? "new")).map((s) => (
                 <button
                   key={s.value}
                   type="button"
@@ -596,7 +581,7 @@ export default function QuoteInbox({ canDelete, canEdit, canExport }: {
             </div>
 
             {/* تسجيل عرض السعر على الطلب */}
-            <fieldset disabled={!canEdit} className="no-print mt-4 rounded-xl border border-brand-500/20 bg-brand-500/[0.04] p-4">
+            <div className="no-print mt-4 rounded-xl border border-brand-500/20 bg-brand-500/[0.04] p-4">
               <h3 className="text-[12px] font-extrabold text-white">تسجيل عرض السعر</h3>
               <p className="mt-1 text-[10.5px] text-white/45">
                 بيتحفظ على الطلب بتاريخ الإرسال، وتقدر ترسله للعميل من زر «رد على العميل».
@@ -644,7 +629,7 @@ export default function QuoteInbox({ canDelete, canEdit, canExport }: {
                   {open.quote_sent_at && ` · بتاريخ ${new Date(open.quote_sent_at).toLocaleString("ar-EG", { dateStyle: "short" })}`}
                 </p>
               ) : null}
-            </fieldset>
+            </div>
           </div>
         </div>
       )}

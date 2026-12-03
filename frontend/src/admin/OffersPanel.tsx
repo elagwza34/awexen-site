@@ -21,7 +21,7 @@ async function loadOffers() {
   return data;
 }
 
-export default function OffersPanel({ access }: { access: { create: boolean; edit: boolean; delete: boolean; publish: boolean } }) {
+export default function OffersPanel() {
   const queryClient = useQueryClient();
   const offers = useQuery({ queryKey, queryFn: loadOffers });
   const [form, setForm] = useState<OfferDraft | null>(null);
@@ -48,8 +48,7 @@ export default function OffersPanel({ access }: { access: { create: boolean; edi
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !form || busy || !(editing ? access.edit : access.create)
-      || ((form.published || editing?.published) && !access.publish)) return;
+    if (!supabase || !form || busy) return;
     setMessage("");
     setError("");
     const payload = { ...form, client_name: form.client_name.trim(), title: form.title.trim() };
@@ -96,8 +95,7 @@ export default function OffersPanel({ access }: { access: { create: boolean; edi
   }
 
   async function remove(offer: SavedOffer) {
-    if (!supabase || busy || !access.delete || (offer.published && !access.publish)
-      || !window.confirm(`حذف عرض «${offer.title}» نهائياً؟ سيتوقف رابطه عن عرض المحتوى.`)) return;
+    if (!supabase || busy || !window.confirm(`حذف عرض «${offer.title}» نهائياً؟ سيتوقف رابطه عن عرض المحتوى.`)) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -133,7 +131,7 @@ export default function OffersPanel({ access }: { access: { create: boolean; edi
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold">عروض العملاء</h2>
-        {!form && access.create && <button type="button" className="admin-button-primary" onClick={() => open()}>عرض جديد</button>}
+        {!form && <button type="button" className="admin-button-primary" onClick={() => open()}>عرض جديد</button>}
       </div>
       {error && <p role="alert" className="rounded-lg border border-red-400/50 p-3">{error}</p>}
       {message && <p role="status">{message}</p>}
@@ -206,7 +204,7 @@ export default function OffersPanel({ access }: { access: { create: boolean; edi
             </div>
             {preview && <OfferDocument offer={form} translation={editing?.translation} />}
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={form.published} disabled={!access.publish}
+              <input type="checkbox" checked={form.published}
                 onChange={(event) => setForm({ ...form, published: event.target.checked })} />
               إتاحة العرض لأي شخص لديه الرابط
             </label>
@@ -231,8 +229,8 @@ export default function OffersPanel({ access }: { access: { create: boolean; edi
               </div>
               <div className="flex flex-wrap gap-2">
                 {offer.published && <button type="button" className="admin-button-secondary" onClick={() => void copy(offer)}>نسخ الرابط</button>}
-                {access.edit && (!offer.published || access.publish) && <button type="button" className="admin-button-secondary" disabled={busy} onClick={() => open(offer)}>تعديل</button>}
-                {access.delete && (!offer.published || access.publish) && <button type="button" className="admin-button-secondary" disabled={busy} onClick={() => void remove(offer)}>حذف</button>}
+                <button type="button" className="admin-button-secondary" disabled={busy} onClick={() => open(offer)}>تعديل</button>
+                <button type="button" className="admin-button-secondary" disabled={busy} onClick={() => void remove(offer)}>حذف</button>
               </div>
             </article>
           ))}

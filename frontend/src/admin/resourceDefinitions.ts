@@ -123,6 +123,39 @@ export const resources = {
       { key: "requirements", label: "المتطلبات — كل نقطة في سطر", type: "textarea", wide: true },
     ],
   },
+  courses: {
+    table: "courses",
+    title: "الكورسات",
+    singular: "كورس",
+    description: "أضف البرامج التدريبية وحدد السعر والموعد والسعة وطريقة الحضور.",
+    titleKey: "title",
+    subtitleKey: "instructor",
+    statusKey: "status",
+    orderBy: "starts_at",
+    defaults: { slug: "", title: "", short_description: "", description: "", instructor: "فريق Awexen", delivery_mode: "online", level: "beginner", duration: "", price: 1500, currency: "جنيه", capacity: "", starts_at: "", featured_image: "", status: "draft" },
+    fields: [
+      { key: "title", label: "اسم الكورس", required: true },
+      { key: "slug", label: "الرابط المختصر", required: true, placeholder: "frontend-foundations" },
+      { key: "instructor", label: "المحاضر", required: true },
+      { key: "duration", label: "المدة", placeholder: "8 أسابيع" },
+      { key: "delivery_mode", label: "طريقة التقديم", type: "select", options: [
+        { label: "أونلاين مباشر", value: "online" }, { label: "حضوري", value: "onsite" }, { label: "هجين", value: "hybrid" }, { label: "مسجل", value: "recorded" },
+      ] },
+      { key: "level", label: "المستوى", type: "select", options: [
+        { label: "مبتدئ", value: "beginner" }, { label: "متوسط", value: "intermediate" }, { label: "متقدم", value: "advanced" }, { label: "كل المستويات", value: "all-levels" },
+      ] },
+      { key: "price", label: "السعر", type: "number", required: true, min: 1 },
+      { key: "currency", label: "العملة" },
+      { key: "capacity", label: "عدد المقاعد", type: "number", nullable: true },
+      { key: "starts_at", label: "موعد البداية", type: "datetime-local", nullable: true },
+      { key: "status", label: "الحالة", type: "select", options: [
+        { label: "مسودة", value: "draft" }, { label: "منشور", value: "published" }, { label: "مغلق", value: "closed" },
+      ] },
+      { key: "short_description", label: "الوصف المختصر", type: "textarea", required: true, wide: true },
+      { key: "description", label: "تفاصيل الكورس", type: "textarea", required: true, wide: true },
+      { key: "featured_image", label: "رابط الصورة", type: "url", nullable: true, wide: true },
+    ],
+  },
   clients: {
     table: "clients",
     title: "العملاء",
@@ -175,7 +208,6 @@ export const resources = {
   },
   trusted_logos: {
     table: "trusted_logos",
-    readRpc: "awexen_list_admin_trusted_logos",
     title: "لوجوهات العملاء الموثوقة",
     singular: "لوجو",
     description: "أضف لوجوهات العملاء الذين تثق بهم وأظهرهم في قسم «عملاء نفتخر بها» على الصفحة الرئيسية.",

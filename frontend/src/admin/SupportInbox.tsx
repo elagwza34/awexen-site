@@ -186,9 +186,7 @@ const ConversationButton = memo(function ConversationButton({
   );
 });
 
-export default function SupportInbox({ canReply, canEdit, canManage }: {
-  canReply: boolean; canEdit: boolean; canManage: boolean;
-}) {
+export default function SupportInbox() {
   const [searchParams] = useSearchParams();
   const [conversations, setConversations] = useState<SupportConversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get("conversation"));
@@ -213,7 +211,7 @@ export default function SupportInbox({ canReply, canEdit, canManage }: {
   useVisualViewportPin(panelRef, endRef, mobileOpen);
 
   useEffect(() => {
-    if (!canManage || !supportPushSupported()) {
+    if (!supportPushSupported()) {
       setPushState("unsupported");
       return;
     }
@@ -229,7 +227,7 @@ export default function SupportInbox({ canReply, canEdit, canManage }: {
         // مشكلة في قراءة حالة الإشعارات مش بتعطّل صندوق الدعم.
       }
     })();
-  }, [canManage]);
+  }, []);
 
   const loadList = useCallback(async () => {
     try {
@@ -333,7 +331,7 @@ export default function SupportInbox({ canReply, canEdit, canManage }: {
   const submitReply = async (event: React.FormEvent) => {
     event.preventDefault();
     const body = reply.trim();
-    if (!canReply || !body || !selectedId || sending) return;
+    if (!body || !selectedId || sending) return;
 
     setSending(true);
     setError(null);
@@ -350,7 +348,7 @@ export default function SupportInbox({ canReply, canEdit, canManage }: {
   };
 
   const toggleStatus = async () => {
-    if (!canEdit || !selected || statusBusy) return;
+    if (!selected || statusBusy) return;
     setStatusBusy(true);
     setError(null);
     try {
@@ -364,7 +362,7 @@ export default function SupportInbox({ canReply, canEdit, canManage }: {
   };
 
   const togglePush = async () => {
-    if (!canManage || pushBusy) return;
+    if (pushBusy) return;
     setPushBusy(true);
     setPushError(null);
     try {
@@ -390,7 +388,7 @@ export default function SupportInbox({ canReply, canEdit, canManage }: {
   };
 
   const noteTyping = () => {
-    if (!canReply || !selectedId || Date.now() - typingPingRef.current < 3000) return;
+    if (!selectedId || Date.now() - typingPingRef.current < 3000) return;
     typingPingRef.current = Date.now();
     void sendSupportAgentTyping(selectedId).catch(() => {});
   };
@@ -420,10 +418,10 @@ export default function SupportInbox({ canReply, canEdit, canManage }: {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {canManage && pushState === "unsupported" && (
+          {pushState === "unsupported" && (
             <span className="text-[10.5px] text-white/35">إشعارات الموبايل غير مدعومة في المتصفح ده</span>
           )}
-          {canManage && pushState !== "unsupported" && (
+          {pushState !== "unsupported" && (
             <button
               type="button"
               onClick={() => void togglePush()}
@@ -550,7 +548,7 @@ export default function SupportInbox({ canReply, canEdit, canManage }: {
                 <button
                   type="button"
                   onClick={() => void toggleStatus()}
-                  disabled={statusBusy || !canEdit}
+                  disabled={statusBusy}
                   className={cn(
                     "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[10.5px] font-bold transition disabled:opacity-50",
                     selected.status === "open"
@@ -612,7 +610,7 @@ export default function SupportInbox({ canReply, canEdit, canManage }: {
                   />
                   <button
                     type="submit"
-                    disabled={!canReply || sending || selected.status !== "open" || !reply.trim()}
+                    disabled={sending || selected.status !== "open" || !reply.trim()}
                     aria-label="إرسال الرد"
                     className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-500 text-white transition hover:bg-brand-400 disabled:cursor-not-allowed disabled:opacity-40"
                   >
