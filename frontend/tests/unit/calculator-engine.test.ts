@@ -4,7 +4,7 @@ import {
   validateConfig,
   type Answers,
   type Config,
-} from "../../../supabase/functions/_shared/calculator/engine";
+} from "../../src/shared/calculator/engine";
 
 /**
  * Server-side pricing is the source of truth for quotations. These tests pin

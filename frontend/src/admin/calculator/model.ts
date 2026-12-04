@@ -1,5 +1,5 @@
-export type { Config } from "../../../../supabase/functions/_shared/calculator/engine";
-export { validateConfig as validateDraft } from "../../../../supabase/functions/_shared/calculator/engine";
+export type { Config } from "../../shared/calculator/engine";
+export { validateConfig as validateDraft } from "../../shared/calculator/engine";
 
 export const blank = { en: "", ar: "" };
 export const newId = () => crypto.randomUUID();

@@ -1,4 +1,4 @@
-import type { Condition, Operator, Pricing, Question } from "../../../../supabase/functions/_shared/calculator/engine";
+import type { Condition, Operator, Pricing, Question } from "../../shared/calculator/engine";
 import { Checkbox, EditList, fieldGrid, MoneyField, NumberField, PercentField, SelectField, TextField } from "./Fields";
 import { billing, choiceKinds, pricingMethods, quantityKinds } from "./model";
 

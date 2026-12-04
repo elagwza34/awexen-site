@@ -1,7 +1,7 @@
 import {
   telemetryBrowser, telemetryOS, telemetryRoute, validTelemetryEvent,
   type TelemetryEvent, type TelemetryKind,
-} from "../../../supabase/functions/_shared/telemetry-contract";
+} from "../shared/telemetry-contract";
 import { APP_BUILD_ID } from "./buildInfo";
 import { hasOptionalConsent } from "./consent";
 

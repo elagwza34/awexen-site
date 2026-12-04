@@ -1,4 +1,4 @@
-import type { Answer, Answers, Config, Estimate, Localized } from "../../../supabase/functions/_shared/calculator/engine.ts";
+import type { Answer, Answers, Config, Estimate, Localized } from "../shared/calculator/engine.ts";
 import { hasOptionalConsent } from "../lib/consent";
 import { hasValidSupabaseConfig, supabasePublishableKey, supabaseUrl } from "../lib/supabase";
 

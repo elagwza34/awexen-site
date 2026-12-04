@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { calculate, visibleQuestions, type Answer, type Answers, type Estimate } from "../../../supabase/functions/_shared/calculator/engine.ts";
+import { calculate, visibleQuestions, type Answer, type Answers, type Estimate } from "../shared/calculator/engine.ts";
 import { useLanguage } from "../context/LanguageContext";
 import {
   CalculatorApiError, calculatorRequest, trackCalculator, type CalculatorConfiguration,

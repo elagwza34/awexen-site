@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { Answer, Localized, Question, ScalarAnswer } from "../../../supabase/functions/_shared/calculator/engine.ts";
+import type { Answer, Localized, Question, ScalarAnswer } from "../shared/calculator/engine.ts";
 import type { Lang } from "../context/LanguageContext";
 import { calculatorText } from "./publicCopy";
 

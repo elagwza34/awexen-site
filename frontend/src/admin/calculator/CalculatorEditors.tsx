@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Info } from "lucide-react";
-import type { ItemField, Localized, Option, Pricing, PricingRule, Project, Question, Settings } from "../../../../supabase/functions/_shared/calculator/engine";
+import type { ItemField, Localized, Option, Pricing, PricingRule, Project, Question, Settings } from "../../shared/calculator/engine";
 import { Checkbox, EditList, fieldGrid, LocalizedField, MoneyField, NumberField, PercentField, SelectField, TextField } from "./Fields";
 import { ConditionFields, PricingFields } from "./RuleFields";
 import { billing, blank, choiceKinds, newId, newNamed, ordered, pricingMethods, quantityKinds, questionKinds, reorder, type Config } from "./model";

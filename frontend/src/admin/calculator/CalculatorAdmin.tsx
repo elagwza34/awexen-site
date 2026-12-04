@@ -6,7 +6,7 @@ import { CalculatorOverview } from "./CalculatorOverview";
 import { CalculatorRecords, type RecordView } from "./CalculatorRecords";
 import { CalculatorCurrencyProvider, CalculatorStructureAccess } from "./Fields";
 import { validateDraft, type Config } from "./model";
-import { requiredStructureActions } from "../../../../supabase/functions/_shared/calculator/structure-access";
+import { requiredStructureActions } from "../../shared/calculator/structure-access";
 
 type Version = { id: string; status: "published" | "archived"; created_at: string; published_at?: string | null };
 type State = { draft: { config: Config; revision: string; updated_at?: string }; versions: Version[] };

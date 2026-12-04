@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import type { Estimate, Item, Localized, ScalarAnswer } from "../../../supabase/functions/_shared/calculator/engine.ts";
+import type { Estimate, Item, Localized, ScalarAnswer } from "../shared/calculator/engine.ts";
 import { useContent } from "../context/ContentContext";
 import type { Lang } from "../context/LanguageContext";
 import { whatsappHref } from "../lib/whatsapp";

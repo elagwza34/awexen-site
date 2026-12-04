@@ -1,6 +1,6 @@
 import { APP_BUILD_ID } from "./buildInfo";
 import { diagnosticsEndpoint, sendDiagnostic, setupVitalsMonitoring } from "./telemetryTransport";
-import { telemetryRoute } from "../../../supabase/functions/_shared/telemetry-contract";
+import { telemetryRoute } from "../shared/telemetry-contract";
 
 /**
  * تشخيصات خفيفة للأعطال في المتصفح.
