@@ -81,6 +81,8 @@ function AwexenAdminRoute() {
 
   useEffect(() => {
     let active = true;
+    let accessCheck = 0;
+    let checkedUserId: string | undefined;
     let subscription: { unsubscribe: () => void } | null = null;
 
     const start = async () => {
@@ -97,6 +99,13 @@ function AwexenAdminRoute() {
 
       const checkSession = async (session: Session | null) => {
         if (!active) return;
+        const check = ++accessCheck;
+        const userId = session?.user.id;
+        if (userId !== checkedUserId) {
+          checkedUserId = userId;
+          setAccess(null);
+          setAdminUnlocked(false);
+        }
         setHasSession(Boolean(session));
         setSessionUserId(session?.user.id ?? "");
         setSessionEmail(session?.user.email ?? "");
@@ -112,16 +121,16 @@ function AwexenAdminRoute() {
         }
         try {
           const nextAccess = await loadDashboardAccess(session);
-          if (active) {
+          if (active && check === accessCheck) {
             setAccess(nextAccess);
             setAdminUnlocked(
               nextAccess.role === "admin" && isAdminSessionUnlocked(session.user.id),
             );
           }
         } catch {
-          if (active) setAccessError(true);
+          if (active && check === accessCheck) setAccessError(true);
         } finally {
-          if (active) setCheckingSession(false);
+          if (active && check === accessCheck) setCheckingSession(false);
         }
       };
 
@@ -159,7 +168,7 @@ function AwexenAdminRoute() {
     setAdminUnlocked(true);
   };
 
-  if (!hasSession) return <AdminLogin onAuthenticated={handleAuthenticated} />;
+  if (!hasSession || (!access && !accessError)) return <AdminLogin onAuthenticated={handleAuthenticated} />;
   if (accessError || !access) {
     return (
       <section className="grid min-h-screen place-items-center bg-white px-4 text-center text-ink-950">
@@ -170,7 +179,7 @@ function AwexenAdminRoute() {
       </section>
     );
   }
-  if (access.role !== "admin") return <Navigate to="/" replace />;
+  if (access.role !== "admin") return <AdminLogin accessDenied onAuthenticated={handleAuthenticated} />;
   if (!adminUnlocked) {
     return (
       <AdminLogin

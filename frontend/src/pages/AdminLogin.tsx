@@ -5,12 +5,15 @@ import { supabase } from "../lib/supabase";
 import { loadDashboardAccess } from "../lib/roleRouting";
 import { lockAdminSession } from "../lib/adminSession";
 
+const accessDeniedMessage = "هذا الحساب لا يملك صلاحية الدخول إلى لوحة الإدارة. اطلب من المسؤول تعيين دور أو صلاحيات ثم حاول مرة أخرى.";
+
 type AdminLoginProps = {
   activeSessionEmail?: string;
+  accessDenied?: boolean;
   onAuthenticated: (userId: string) => void;
 };
 
-export default function AdminLogin({ activeSessionEmail, onAuthenticated }: AdminLoginProps) {
+export default function AdminLogin({ activeSessionEmail, accessDenied, onAuthenticated }: AdminLoginProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -70,7 +73,7 @@ export default function AdminLogin({ activeSessionEmail, onAuthenticated }: Admi
         lockAdminSession();
         await supabase.auth.signOut({ scope: "local" });
         setPassword("");
-        setError("هذا الحساب لا يملك صلاحية الدخول إلى لوحة الإدارة.");
+        setError(accessDeniedMessage);
         return;
       }
 
@@ -162,10 +165,10 @@ export default function AdminLogin({ activeSessionEmail, onAuthenticated }: Admi
             </span>
           </label>
 
-          {error && (
+          {(error || accessDenied) && (
             <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-[13px] text-red-200">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              {error}
+              {error || accessDeniedMessage}
             </div>
           )}
 

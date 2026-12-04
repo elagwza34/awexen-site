@@ -58,7 +58,7 @@ export default function EmployeeCreateForm({ onCreated }: { onCreated?: (email: 
           setName("");
           setEmployeeEmail("");
           setIsOpen(false);
-          setSuccess(pick("تم إنشاء الحساب. يمكن للموظف تسجيل الدخول بالبريد وكلمة المرور.", "Account created. The employee can sign in with their email and password."));
+          setSuccess(pick("تم إنشاء الحساب. عيّن دورًا أو صلاحيات للموظف لفتح لوحة الإدارة.", "Account created. Assign a role or permissions to enable dashboard access."));
           await onCreated?.(email).catch(() => {
             setError(pick("أُنشئ الحساب، لكن تعذّر تحديث قائمة الموظفين.", "Account created, but the employee directory could not refresh."));
           });
