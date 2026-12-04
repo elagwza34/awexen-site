@@ -1,13 +1,13 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { UserRoundPlus } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
+import UserManagementDialog from "./UserManagementDialog";
 import { supabase } from "../lib/supabase";
 
 const inputClass = "w-full rounded-lg border border-white/15 bg-ink-950 px-3 py-2 text-sm";
 
 export default function EmployeeCreateForm({ onCreated }: { onCreated?: (email: string) => Promise<void> }) {
   const { lang, pick } = useLanguage();
-  const formId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [name, setName] = useState("");
   const [employeeEmail, setEmployeeEmail] = useState("");
@@ -18,19 +18,24 @@ export default function EmployeeCreateForm({ onCreated }: { onCreated?: (email: 
 
   return (
     <section dir={lang === "ar" ? "rtl" : "ltr"} className="space-y-2">
-      <button type="button" className="admin-button-primary" aria-expanded={isOpen} aria-controls={formId} disabled={busy}
+      <button type="button" className="admin-button-primary" aria-haspopup="dialog" disabled={busy}
         onClick={() => {
           setError("");
           setSuccess("");
           setPassword("");
-          setIsOpen((previous) => !previous);
+          setIsOpen(true);
         }}>
         <UserRoundPlus aria-hidden="true" className="h-4 w-4" />
         {pick("إضافة موظف", "Add employee")}
       </button>
-      {error && <p role="alert" className="text-red-300">{error}</p>}
+      {!isOpen && error && <p role="alert" className="text-red-300">{error}</p>}
       {success && <p role="status" className="text-emerald-300">{success}</p>}
-      <form id={formId} hidden={!isOpen} className={isOpen ? "grid gap-2 sm:grid-cols-2" : undefined} onSubmit={(event) => {
+      {isOpen && <UserManagementDialog title={pick("إضافة موظف", "Add employee")} closeLabel={pick("إغلاق", "Close")} busy={busy} onClose={() => {
+        setPassword("");
+        setIsOpen(false);
+      }}>
+      {error && <p role="alert" className="text-red-300">{error}</p>}
+      <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => {
         event.preventDefault();
         if (busy || !isOpen) return;
         setBusy(true);
@@ -76,6 +81,7 @@ export default function EmployeeCreateForm({ onCreated }: { onCreated?: (email: 
           className={inputClass} value={password} onChange={(event) => setPassword(event.target.value)} />
         <button type="submit" disabled={busy} className="admin-button-primary justify-self-start">{pick("إنشاء الحساب", "Create account")}</button>
       </form>
+      </UserManagementDialog>}
     </section>
   );
 }

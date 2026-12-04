@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useLanguage } from "../context/LanguageContext";
 import EmployeeCreateForm from "./EmployeeCreateForm";
+import UserManagementDialog from "./UserManagementDialog";
 import { supabase } from "../lib/supabase";
 
 type Role = { id: string; name: string; permissions: string[]; editable: boolean };
@@ -48,6 +49,15 @@ const actions: Record<string, string> = {
   view_financial: "عرض البيانات المالية", assign_role: "تعيين دور", assign_permission: "تعيين صلاحية",
   suspend: "إيقاف", reset_password: "إعادة تعيين كلمة المرور", revoke_sessions: "إلغاء الجلسات", view_audit: "عرض السجل",
 };
+const auditOperations: Record<string, string> = {
+  "employee.access": "تغيير الدور أو حالة الحساب",
+  "employee.delegation_scope": "تعديل نطاق التفويض",
+  "employee.recovery_requested": "طلب إعادة تعيين كلمة المرور",
+  "employee.revoke": "إلغاء جلسات الإدارة",
+  "employee.save": "حفظ بيانات أو صلاحيات موظف",
+  "role.delete": "حذف دور",
+  "role.save": "حفظ دور",
+};
 const format = (key: string) => key.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
 
 export default function PermissionManager({ permissions, owner }: { permissions: ReadonlySet<string>; owner: boolean }) {
@@ -55,6 +65,7 @@ export default function PermissionManager({ permissions, owner }: { permissions:
   const can = (action: string) => owner || permissions.has(`users.${action}`);
   const canAssignAccess = ["assign_role", "assign_permission"].some(can);
   const canEditEmployee = can("edit") || canAssignAccess;
+  const [tab, setTab] = useState<"employees" | "roles">("employees");
   const [directory, setDirectory] = useState<Directory | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -104,6 +115,8 @@ export default function PermissionManager({ permissions, owner }: { permissions:
     setDraft(next);
     setDirty(false);
     setSearch("");
+    setError("");
+    setSuccess("");
   };
   const update = (next: Draft) => { setDraft(next); setDirty(true); };
 
@@ -124,7 +137,7 @@ export default function PermissionManager({ permissions, owner }: { permissions:
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (!draft || !supabase) return;
+    if (!draft || !supabase || busy || (draft.kind === "employee" && draft.employee.role === "owner")) return;
     const client = supabase;
     void perform(async () => {
       const result = draft.kind === "role"
@@ -158,76 +171,92 @@ export default function PermissionManager({ permissions, owner }: { permissions:
   );
   const customRoles = new Map(directory.roles.map((role) => [role.id, role]));
   const employee = draft?.kind === "employee" ? draft.employee : null;
+  const employeeHistory = employee ? directory.history.filter((entry) => entry.actor_id === employee.id) : [];
+  const employeesById = new Map(directory.employees.map((item) => [item.id, item]));
   const inherited = employee
     ? new Set([...(directory.system[employee.role] ?? []), ...(customRoles.get(employee.custom_role ?? "")?.permissions ?? [])])
     : new Set<string>();
 
   return (
     <div dir={lang === "ar" ? "rtl" : "ltr"} className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div role="tablist" aria-label={pick("إدارة المستخدمين", "User management")} className="flex flex-wrap gap-2 border-b border-white/15 pb-2">
+        {(["employees", "roles"] as const).map((name) => (
+          <button key={name} id={`users-tab-${name}`} type="button" role="tab" aria-selected={tab === name}
+            aria-controls="users-tab-panel" tabIndex={tab === name ? 0 : -1}
+            className={tab === name ? "admin-button-primary" : "admin-button-secondary"}
+            onClick={() => setTab(name)} onKeyDown={(event) => {
+              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+              event.preventDefault();
+              const next = event.key === "Home" ? "employees" : event.key === "End" ? "roles" : name === "employees" ? "roles" : "employees";
+              setTab(next);
+              document.getElementById(`users-tab-${next}`)?.focus();
+            }}>
+            {name === "employees" ? pick("الموظفين", "Employees") : pick("الأدوار والتخصيص", "Roles and customization")}
+          </button>
+        ))}
+      </div>
+      {!draft && error && <p role="alert" className="text-red-300">{error}</p>}
+      {success && <p role="status" className="text-emerald-300">{success}</p>}
+
+
+      <div role="tabpanel" id="users-tab-panel" aria-labelledby={`users-tab-${tab}`} className="space-y-4">
+        {tab === "employees" ? <>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-56 flex-1 items-start gap-2 sm:max-w-md">
+              <input className={inputClass} aria-label={pick("بحث الموظفين", "Find employees")} placeholder={pick("ابحث بالاسم أو البريد", "Search by name or email")} value={employeeSearch} onChange={(event) => setEmployeeSearch(event.target.value)} />
+        <button type="button" disabled={busy} className="admin-button-secondary"
+          onClick={() => void perform(null, pick("تم التحديث.", "Refreshed."))}>{pick("تحديث", "Refresh")}</button>
+            </div>
+            <div className="ms-auto">
       {permissions.has("users.create") && <EmployeeCreateForm onCreated={async (email) => {
         await load();
         setEmployeeSearch(email);
       }} />}
-        <button type="button" disabled={busy} className="admin-button-secondary"
-          onClick={() => void perform(null, pick("تم التحديث.", "Refreshed."))}>{pick("تحديث", "Refresh")}</button>
-      </div>
-      {error && <p role="alert" className="text-red-300">{error}</p>}
-      {success && <p role="status" className="text-emerald-300">{success}</p>}
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-2">
-          <input className={inputClass} aria-label={pick("بحث الموظفين", "Find employees")} placeholder={pick("بحث الموظفين", "Find employees")} value={employeeSearch} onChange={(event) => setEmployeeSearch(event.target.value)} />
-          <ul className="max-h-72 space-y-2 overflow-auto">
-            {employees.map((item) => <li key={item.id} className="flex flex-wrap items-center gap-2">
-              <div className="min-w-0 flex-1 text-sm">
-                <p className="break-words font-semibold">{item.name || item.email}</p>
-                {item.name && <p className="break-all text-xs text-white/65" dir="ltr">{item.email}</p>}
-                <p className="text-xs text-white/65">
-                  {item.role === "owner" ? pick("مالك", "Owner") : (systemRoles.find(([value]) => value === item.role)?.[lang === "ar" ? 1 : 2] ?? item.role)}
-                  {" ? "}{item.active ? pick("نشط", "Active") : pick("موقوف", "Suspended")}
-                  {item.custom_role && customRoles.has(item.custom_role) && <>{" ? "}{customRoles.get(item.custom_role)?.name}</>}
-                </p>
-              </div>
-              <button type="button" disabled={busy || item.role === "owner"} className="admin-button-secondary" onClick={() => begin({ kind: "employee", employee: item })}>
-                {item.outsideDirectory ? pick("\u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u062f\u0648\u0631 \u0627\u0644\u0623\u0633\u0627\u0633\u064a", "Edit system role") : canAssignAccess ? pick("تعديل الموظف والصلاحيات", "Edit employee and permissions") :
-                  canEditEmployee ? pick("تعديل الموظف", "Edit employee") : pick("عرض", "View")}
-              </button>
-              <button type="button" disabled={busy || item.role === "owner" || !can("suspend")} className="admin-button-secondary" onClick={() => {
-                if (!window.confirm(pick("تغيير حالة وصول الموظف؟", "Change this employee's staff access status?"))) return;
-                void perform(async () => {
-                  const result = await supabase?.rpc("set_awexen_user_access", { target_user_id: item.id, new_role: item.role, active: !item.active });
-                  if (!result || result.error) throw new Error(result?.error?.message);
-                }, pick("تم تحديث حالة الوصول.", "Staff access status updated."));
-              }}>{item.active ? pick("إيقاف", "Suspend") : pick("تفعيل", "Activate")}</button>
-              <button type="button" disabled={busy || item.role === "owner" || item.outsideDirectory || !can("revoke_sessions")} className="admin-button-secondary" onClick={() => {
-                if (!window.confirm(pick("إلغاء وصول جلسات الإدارة الحالية؟", "Revoke current staff sessions?"))) return;
-                void perform(async () => {
-                  const result = await supabase?.rpc("awexen_revoke_employee_sessions", { target_user_id: item.id });
-                  if (!result || result.error) throw new Error(result?.error?.message);
-                }, pick("تم إلغاء جلسات الإدارة.", "Staff sessions revoked."));
-              }}>{pick("إلغاء جلسات الإدارة", "Revoke staff sessions")}</button>
-              {owner && item.role === "admin" && <button type="button" disabled={busy} className="admin-button-secondary"
-                onClick={() => begin({ kind: "role", id: null, scopeFor: item.id, name: item.name || item.email, permissions: item.delegation_scope })}>
-                {pick("نطاق التفويض", "Delegation scope")}
-              </button>}
-              {!item.outsideDirectory && permissions.has("users.reset_password") && <button type="button" disabled={busy || item.role === "owner"} className="admin-button-secondary" onClick={() => {
-                if (!window.confirm(pick("إرسال رسالة إعادة تعيين كلمة المرور؟", "Send a password reset email?"))) return;
-                void perform(async () => {
-                  const result = await supabase?.functions.invoke("employee-management", { body: { action: "reset", employeeId: item.id } });
-                  if (!result || result.error) throw new Error(pick("تعذّر إرسال الرسالة.", "Could not send the reset email."));
-                }, pick("تم إرسال رسالة إعادة التعيين.", "Reset email sent."));
-              }}>{pick("إعادة تعيين كلمة المرور", "Reset password")}</button>}
-            </li>)}
-            {employees.length === 0 && <li>{pick("لا يوجد موظفون مطابقون.", "No matching employees.")}</li>}
-          </ul>
-        </div>
-        <div className="space-y-2">
-          <button type="button" disabled={busy || !can("manage")} className="admin-button-secondary" onClick={() => begin({ kind: "role", id: null, name: "", permissions: [] })}>{pick("إضافة دور مخصص", "Add custom role")}</button>
-          <ul className="max-h-72 space-y-2 overflow-auto">
-            {directory.roles.map((role) => <li key={role.id} className="flex flex-wrap items-center gap-2">
-              <span className="flex-1 text-sm">{role.name}</span>
-              <button type="button" disabled={busy || !can("manage") || !role.editable} className="admin-button-secondary" onClick={() => begin({ kind: "role", ...role })}>{pick("تعديل", "Edit")}</button>
+            </div>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-white/15">
+            <table className="w-full min-w-[36rem] text-start text-sm">
+              <thead className="border-b border-white/15 bg-white/5">
+                <tr>
+                  {[pick("الموظف", "Employee"), pick("الدور الأساسي", "System role"), pick("الدور المخصص", "Custom role"), pick("الحالة", "Status"), pick("إجراء", "Action")].map((label) => <th key={label} scope="col" className="px-3 py-2 text-start font-semibold">{label}</th>)}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/10">
+                {employees.map((item) => <tr key={item.id}>
+                  <td className="px-3 py-3">
+                    <p className="font-semibold">{item.name || item.email}</p>
+                    {item.name && <p className="break-all text-xs text-white/65" dir="ltr">{item.email}</p>}
+                  </td>
+                  <td className="px-3 py-3">{item.role === "owner" ? pick("مالك", "Owner") : (systemRoles.find(([value]) => value === item.role)?.[lang === "ar" ? 1 : 2] ?? item.role)}</td>
+                  <td className="px-3 py-3">{customRoles.get(item.custom_role ?? "")?.name ?? "?"}</td>
+                  <td className="px-3 py-3">{item.active ? pick("نشط", "Active") : pick("موقوف", "Suspended")}</td>
+                  <td className="px-3 py-3">
+                    <button type="button" disabled={busy} aria-haspopup="dialog" className="admin-button-secondary"
+                      onClick={() => begin({ kind: "employee", employee: item })}>
+                      {item.role !== "owner" && (canEditEmployee || owner) ? pick("تعديل", "Edit") : pick("عرض", "View")}
+                    </button>
+                  </td>
+                </tr>)}
+                {employees.length === 0 && <tr><td colSpan={5} className="px-3 py-6 text-center">{pick("لا يوجد موظفون مطابقون.", "No matching employees.")}</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </> : <>
+          <div className="flex">
+            <button type="button" aria-haspopup="dialog" disabled={busy || !can("manage")} className="admin-button-primary ms-auto"
+              onClick={() => begin({ kind: "role", id: null, name: "", permissions: [] })}>{pick("إضافة دور مخصص", "Add custom role")}</button>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-white/15">
+            <table className="w-full min-w-[28rem] text-sm">
+              <thead className="border-b border-white/15 bg-white/5">
+                <tr>{[pick("الدور المخصص", "Custom role"), pick("الصلاحيات", "Permissions"), pick("الإجراءات", "Actions")].map((label) => <th key={label} scope="col" className="px-3 py-2 text-start font-semibold">{label}</th>)}</tr>
+              </thead>
+              <tbody className="divide-y divide-white/10">
+                {directory.roles.map((role) => <tr key={role.id}>
+                  <td className="px-3 py-3 font-semibold">{role.name}</td>
+                  <td className="px-3 py-3">{role.permissions.length}</td>
+                  <td className="px-3 py-3"><div className="flex flex-wrap gap-2">
+              <button type="button" disabled={busy || !can("manage") || !role.editable} aria-haspopup="dialog" className="admin-button-secondary" onClick={() => begin({ kind: "role", ...role })}>{pick("تعديل", "Edit")}</button>
               <button type="button" disabled={busy || !can("manage")} className="admin-button-secondary" onClick={() => begin({ kind: "role", ...role, id: null, name: `${role.name} ${pick("(نسخة)", "(copy)")}` })}>{pick("نسخ", "Duplicate")}</button>
               <button type="button" disabled={busy || !can("manage") || !role.editable || directory.employees.some((item) => item.custom_role === role.id)} className="admin-button-secondary" onClick={() => {
                 if (!window.confirm(pick("حذف هذا الدور؟", "Delete this role?"))) return;
@@ -236,13 +265,63 @@ export default function PermissionManager({ permissions, owner }: { permissions:
                   if (!result || result.error) throw new Error(result?.error?.message);
                 }, pick("تم حذف الدور.", "Role deleted."));
               }}>{pick("حذف", "Delete")}</button>
-            </li>)}
-            {directory.roles.length === 0 && <li>{pick("لا توجد أدوار مخصصة.", "No custom roles yet.")}</li>}
-          </ul>
-        </div>
+                  </div></td>
+                </tr>)}
+                {directory.roles.length === 0 && <tr><td colSpan={3} className="px-3 py-6 text-center">{pick("لا توجد أدوار مخصصة.", "No custom roles yet.")}</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </>}
       </div>
 
-      {draft && <form onSubmit={save} className="space-y-3 rounded-xl border border-white/10 p-4">
+      {draft && <UserManagementDialog
+        title={draft.kind === "employee" ? draft.employee.name || draft.employee.email : draft.scopeFor
+          ? pick("نطاق التفويض", "Delegation scope")
+          : draft.id ? pick("تعديل دور مخصص", "Edit custom role") : pick("إضافة دور مخصص", "Add custom role")}
+        closeLabel={pick("إغلاق", "Close")} busy={busy} onClose={() => begin(null)}>
+        {error && <p role="alert" className="text-red-300">{error}</p>}
+        {success && <p role="status" className="text-emerald-300">{success}</p>}
+        {employee && <div className="space-y-2">
+          <p className="break-all text-sm" dir="ltr">{employee.email}</p>
+          <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={busy || dirty || employee.role === "owner" || !can("suspend")} className="admin-button-secondary" onClick={() => {
+                if (!window.confirm(pick("تغيير حالة وصول الموظف؟", "Change this employee's staff access status?"))) return;
+                void perform(async () => {
+                  const result = await supabase?.rpc("set_awexen_user_access", { target_user_id: employee.id, new_role: employee.role, active: !employee.active });
+                  if (!result || result.error) throw new Error(result?.error?.message);
+                  setDraft(null);
+                }, pick("تم تحديث حالة الوصول.", "Staff access status updated."));
+              }}>{employee.active ? pick("إيقاف", "Suspend") : pick("تفعيل", "Activate")}</button>
+              <button type="button" disabled={busy || employee.role === "owner" || employee.outsideDirectory || !can("revoke_sessions")} className="admin-button-secondary" onClick={() => {
+                if (!window.confirm(pick("إلغاء وصول جلسات الإدارة الحالية؟", "Revoke current staff sessions?"))) return;
+                void perform(async () => {
+                  const result = await supabase?.rpc("awexen_revoke_employee_sessions", { target_user_id: employee.id });
+                  if (!result || result.error) throw new Error(result?.error?.message);
+                }, pick("تم إلغاء جلسات الإدارة.", "Staff sessions revoked."));
+              }}>{pick("إلغاء جلسات الإدارة", "Revoke staff sessions")}</button>
+              {owner && employee.role === "admin" && <button type="button" disabled={busy} className="admin-button-secondary"
+                onClick={() => begin({ kind: "role", id: null, scopeFor: employee.id, name: employee.name || employee.email, permissions: employee.delegation_scope })}>
+                {pick("نطاق التفويض", "Delegation scope")}
+              </button>}
+              {!employee.outsideDirectory && permissions.has("users.reset_password") && <button type="button" disabled={busy || employee.role === "owner"} className="admin-button-secondary" onClick={() => {
+                if (!window.confirm(pick("إرسال رسالة إعادة تعيين كلمة المرور؟", "Send a password reset email?"))) return;
+                void perform(async () => {
+                  const result = await supabase?.functions.invoke("employee-management", { body: { action: "reset", employeeId: employee.id } });
+                  if (!result || result.error) throw new Error(pick("تعذّر إرسال الرسالة.", "Could not send the reset email."));
+                }, pick("تم إرسال رسالة إعادة التعيين.", "Reset email sent."));
+              }}>{pick("إعادة تعيين كلمة المرور", "Reset password")}</button>}
+          </div>
+          {can("view_audit") && <details className="rounded-lg border border-white/10 p-3">
+            <summary>{pick("آخر إجراءات الموظف الإدارية", "Recent administrative actions by this employee")}</summary>
+            {employeeHistory.length === 0 && <p className="mt-2 text-sm">{pick("لا توجد إجراءات مسجلة لهذا الموظف.", "No recorded actions for this employee.")}</p>}
+            <ul className="mt-2 max-h-44 overflow-auto text-sm">
+              {employeeHistory.map((entry, index) => <li key={`${entry.occurred_at}-${index}`} className="break-all py-1">
+                <time dateTime={entry.occurred_at}>{new Date(entry.occurred_at).toLocaleString(lang)}</time> ? {lang === "ar" ? auditOperations[entry.operation] ?? entry.operation : entry.operation} ? {employeesById.get(entry.target_id)?.name || entry.target_id}
+              </li>)}
+            </ul>
+          </details>}
+        </div>}
+        {employee?.role !== "owner" && <form onSubmit={save} className="space-y-3">
         <label className="block text-sm">
           {draft.kind === "role" && draft.scopeFor ? pick("نطاق التفويض", "Delegation scope") : draft.kind === "role" ? pick("اسم الدور", "Role name") : pick("اسم الموظف", "Employee name")}
           <input required disabled={draft.kind === "role" ? Boolean(draft.scopeFor) : draft.employee.outsideDirectory || !can("edit")} className={inputClass} maxLength={draft.kind === "role" ? 80 : 180} value={draft.kind === "role" ? draft.name : draft.employee.name}
@@ -312,13 +391,14 @@ export default function PermissionManager({ permissions, owner }: { permissions:
           {!employee?.outsideDirectory && <button disabled={busy || (draft.kind === "employee" && !canEditEmployee)} type="submit" className="admin-button-primary">{pick("حفظ", "Save")}</button>}
           <button disabled={busy} type="button" className="admin-button-secondary" onClick={() => begin(null)}>{pick("إلغاء", "Cancel")}</button>
         </div>
-      </form>}
+        </form>}
+      </UserManagementDialog>}
       {can("view_audit") && <details className="rounded-lg border border-white/10 p-3">
         <summary>{pick("سجل النشاط", "Activity history")}</summary>
         {directory.history.length === 0 && <p>{pick("لا يوجد نشاط بعد.", "No activity yet.")}</p>}
         <ul className="max-h-64 overflow-auto text-sm">
           {directory.history.map((entry, index) => <li key={`${entry.occurred_at}-${index}`} className="break-all py-1">
-            <time dateTime={entry.occurred_at}>{new Date(entry.occurred_at).toLocaleString(lang)}</time> · {entry.operation} · {entry.actor_id ?? "–"} → {entry.target_id}
+            <time dateTime={entry.occurred_at}>{new Date(entry.occurred_at).toLocaleString(lang)}</time> · {lang === "ar" ? auditOperations[entry.operation] ?? entry.operation : entry.operation} · {entry.actor_id ?? "–"} → {entry.target_id}
           </li>)}
         </ul>
       </details>}
