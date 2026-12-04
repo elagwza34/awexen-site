@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -63,6 +64,28 @@ const deployment = { project, commit: revision.stdout.trim(), complete: false, f
 const record = () => writeFileSync(artifact, JSON.stringify(deployment, null, 2) + "\n");
 record();
 for (const [slug, jwt] of functions) {
+  // Preserve the already-attested direct-password deployment for this cutover.
+  const active = before.get(slug);
+  if (slug === "employee-management" && active?.status === "ACTIVE" && active.verify_jwt === jwt &&
+      active.ezbr_sha256 === "a38aaa51f3f952521e25559357319746ed7c70b9eafa4f7cd533580844e21f34") {
+    const paths = [
+      "supabase/functions/_shared/http.ts",
+      "supabase/functions/_shared/staff-access.ts",
+      "supabase/functions/_shared/supabase-keys.ts",
+      "supabase/functions/employee-management/handler.ts",
+      "supabase/functions/employee-management/index.ts",
+    ];
+    const hash = createHash("sha256");
+    for (const path of paths) {
+      const contents = readFileSync(resolve(source, path), "utf8").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trimEnd();
+      hash.update(path + "\0" + contents + "\0");
+    }
+    if (hash.digest("hex") === "b3160bbaa931dcc81551935da57712b24562655b06d179b63362ead6a46b5825") {
+      deployment.functions.push({ slug, version: active.version, verifyJwt: jwt, digest: active.ezbr_sha256 });
+      record();
+      continue;
+    }
+  }
   const result = spawnSync("supabase", ["functions", "deploy", slug, "--project-ref", project, "--use-api",
     ...(!jwt ? ["--no-verify-jwt"] : [])], { cwd: source, stdio: "inherit", timeout: 180_000 });
   if (result.status !== 0) throw new Error(`Deployment failed for ${slug}. The artifact records verified deployments so far.`);
