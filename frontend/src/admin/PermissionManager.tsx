@@ -13,6 +13,7 @@ type Employee = {
   custom_role: string | null;
   overrides: Record<string, boolean>;
   delegation_scope: string[];
+  outsideDirectory?: boolean;
 };
 type Directory = {
   registry: string[];
@@ -24,6 +25,14 @@ type Directory = {
 type Draft =
   | { kind: "role"; scopeFor?: string; id: string | null; name: string; permissions: string[] }
   | { kind: "employee"; employee: Employee };
+
+const systemRoles = [
+  ["admin", "مدير", "Administrator"],
+  ["editor", "محرر محتوى", "Content editor"],
+  ["hr", "موارد بشرية", "Human resources"],
+  ["support", "دعم وعملاء", "Support"],
+  ["viewer", "مشاهد", "Viewer"],
+] as const;
 
 const inputClass = "w-full rounded-lg border border-white/15 bg-ink-950 px-3 py-2 text-sm";
 const modules: Record<string, string> = {
@@ -57,10 +66,27 @@ export default function PermissionManager({ permissions, owner }: { permissions:
 
   const load = useCallback(async () => {
     if (!supabase) return;
-    const result = await supabase.rpc("awexen_rbac_directory");
+    const [result, profiles] = await Promise.all([
+      supabase.rpc("awexen_rbac_directory"),
+      owner ? supabase.from("profiles").select("user_id,email,full_name,role,is_active").order("created_at", { ascending: false }) : null,
+    ]);
     if (result.error) throw new Error(result.error.message);
-    setDirectory(result.data as Directory);
-  }, []);
+    if (profiles?.error) throw new Error(profiles.error.message);
+    const next = result.data as Directory;
+    const listed = new Set(next.employees.map((employee) => employee.id));
+    const otherAccounts: Employee[] = (profiles?.data ?? []).filter((profile) => !listed.has(profile.user_id)).map((profile) => ({
+      id: profile.user_id,
+      email: profile.email ?? "",
+      name: profile.full_name ?? "",
+      role: profile.role,
+      active: profile.is_active,
+      custom_role: null,
+      overrides: {},
+      delegation_scope: [],
+      outsideDirectory: true,
+    }));
+    setDirectory({ ...next, employees: [...next.employees, ...otherAccounts] });
+  }, [owner]);
 
   useEffect(() => {
     void load().catch((failure: Error) => setError(failure.message));
@@ -81,12 +107,12 @@ export default function PermissionManager({ permissions, owner }: { permissions:
   };
   const update = (next: Draft) => { setDraft(next); setDirty(true); };
 
-  const perform = async (operation: () => Promise<void>, message: string) => {
+  const perform = async (operation: (() => Promise<void>) | null, message: string) => {
     setBusy(true);
     setError("");
     setSuccess("");
     try {
-      await operation();
+      await operation?.();
       setSuccess(message);
       await load();
     } catch (failure) {
@@ -130,29 +156,41 @@ export default function PermissionManager({ permissions, owner }: { permissions:
   const employees = directory.employees.filter((employee) =>
     `${employee.name} ${employee.email}`.toLowerCase().includes(employeeSearch.trim().toLowerCase())
   );
+  const customRoles = new Map(directory.roles.map((role) => [role.id, role]));
   const employee = draft?.kind === "employee" ? draft.employee : null;
   const inherited = employee
-    ? new Set([...(directory.system[employee.role] ?? []), ...(directory.roles.find((role) => role.id === employee.custom_role)?.permissions ?? [])])
+    ? new Set([...(directory.system[employee.role] ?? []), ...(customRoles.get(employee.custom_role ?? "")?.permissions ?? [])])
     : new Set<string>();
 
   return (
-    <section dir={lang === "ar" ? "rtl" : "ltr"} className="space-y-5 border-t border-white/10 pt-5">
-      <h2 className="text-lg font-bold">{pick("إدارة الموظفين والصلاحيات", "Employee and permission management")}</h2>
-      {error && <p role="alert" className="text-red-300">{error}</p>}
-      {success && <p role="status" className="text-emerald-300">{success}</p>}
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
       {permissions.has("users.create") && <EmployeeCreateForm onCreated={async (email) => {
         await load();
         setEmployeeSearch(email);
       }} />}
+        <button type="button" disabled={busy} className="admin-button-secondary"
+          onClick={() => void perform(null, pick("تم التحديث.", "Refreshed."))}>{pick("تحديث", "Refresh")}</button>
+      </div>
+      {error && <p role="alert" className="text-red-300">{error}</p>}
+      {success && <p role="status" className="text-emerald-300">{success}</p>}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-2">
           <input className={inputClass} aria-label={pick("بحث الموظفين", "Find employees")} placeholder={pick("بحث الموظفين", "Find employees")} value={employeeSearch} onChange={(event) => setEmployeeSearch(event.target.value)} />
           <ul className="max-h-72 space-y-2 overflow-auto">
             {employees.map((item) => <li key={item.id} className="flex flex-wrap items-center gap-2">
-              <span className="min-w-0 flex-1 break-all text-sm">{item.name || item.email} · {item.active ? pick("نشط", "Active") : pick("موقوف", "Suspended")}</span>
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="break-words font-semibold">{item.name || item.email}</p>
+                {item.name && <p className="break-all text-xs text-white/65" dir="ltr">{item.email}</p>}
+                <p className="text-xs text-white/65">
+                  {item.role === "owner" ? pick("مالك", "Owner") : (systemRoles.find(([value]) => value === item.role)?.[lang === "ar" ? 1 : 2] ?? item.role)}
+                  {" ? "}{item.active ? pick("نشط", "Active") : pick("موقوف", "Suspended")}
+                  {item.custom_role && customRoles.has(item.custom_role) && <>{" ? "}{customRoles.get(item.custom_role)?.name}</>}
+                </p>
+              </div>
               <button type="button" disabled={busy || item.role === "owner"} className="admin-button-secondary" onClick={() => begin({ kind: "employee", employee: item })}>
-                {canAssignAccess ? pick("تعديل الموظف والصلاحيات", "Edit employee and permissions") :
+                {item.outsideDirectory ? pick("\u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u062f\u0648\u0631 \u0627\u0644\u0623\u0633\u0627\u0633\u064a", "Edit system role") : canAssignAccess ? pick("تعديل الموظف والصلاحيات", "Edit employee and permissions") :
                   canEditEmployee ? pick("تعديل الموظف", "Edit employee") : pick("عرض", "View")}
               </button>
               <button type="button" disabled={busy || item.role === "owner" || !can("suspend")} className="admin-button-secondary" onClick={() => {
@@ -162,7 +200,7 @@ export default function PermissionManager({ permissions, owner }: { permissions:
                   if (!result || result.error) throw new Error(result?.error?.message);
                 }, pick("تم تحديث حالة الوصول.", "Staff access status updated."));
               }}>{item.active ? pick("إيقاف", "Suspend") : pick("تفعيل", "Activate")}</button>
-              <button type="button" disabled={busy || item.role === "owner" || !can("revoke_sessions")} className="admin-button-secondary" onClick={() => {
+              <button type="button" disabled={busy || item.role === "owner" || item.outsideDirectory || !can("revoke_sessions")} className="admin-button-secondary" onClick={() => {
                 if (!window.confirm(pick("إلغاء وصول جلسات الإدارة الحالية؟", "Revoke current staff sessions?"))) return;
                 void perform(async () => {
                   const result = await supabase?.rpc("awexen_revoke_employee_sessions", { target_user_id: item.id });
@@ -173,7 +211,7 @@ export default function PermissionManager({ permissions, owner }: { permissions:
                 onClick={() => begin({ kind: "role", id: null, scopeFor: item.id, name: item.name || item.email, permissions: item.delegation_scope })}>
                 {pick("نطاق التفويض", "Delegation scope")}
               </button>}
-              {permissions.has("users.reset_password") && <button type="button" disabled={busy || item.role === "owner"} className="admin-button-secondary" onClick={() => {
+              {!item.outsideDirectory && permissions.has("users.reset_password") && <button type="button" disabled={busy || item.role === "owner"} className="admin-button-secondary" onClick={() => {
                 if (!window.confirm(pick("إرسال رسالة إعادة تعيين كلمة المرور؟", "Send a password reset email?"))) return;
                 void perform(async () => {
                   const result = await supabase?.functions.invoke("employee-management", { body: { action: "reset", employeeId: item.id } });
@@ -207,53 +245,71 @@ export default function PermissionManager({ permissions, owner }: { permissions:
       {draft && <form onSubmit={save} className="space-y-3 rounded-xl border border-white/10 p-4">
         <label className="block text-sm">
           {draft.kind === "role" && draft.scopeFor ? pick("نطاق التفويض", "Delegation scope") : draft.kind === "role" ? pick("اسم الدور", "Role name") : pick("اسم الموظف", "Employee name")}
-          <input required disabled={draft.kind === "role" ? Boolean(draft.scopeFor) : !can("edit")} className={inputClass} maxLength={draft.kind === "role" ? 80 : 180} value={draft.kind === "role" ? draft.name : draft.employee.name}
+          <input required disabled={draft.kind === "role" ? Boolean(draft.scopeFor) : draft.employee.outsideDirectory || !can("edit")} className={inputClass} maxLength={draft.kind === "role" ? 80 : 180} value={draft.kind === "role" ? draft.name : draft.employee.name}
             onChange={(event) => update(draft.kind === "role" ? { ...draft, name: event.target.value } : { ...draft, employee: { ...draft.employee, name: event.target.value } })} />
         </label>
-        {employee && <label className="block text-sm">
+        {owner && employee && <label className="block text-sm">
+          {pick("الدور الأساسي", "System role")}
+          <select className={inputClass} value={employee.role} disabled={busy || dirty} onChange={(event) => {
+            const newRole = event.target.value;
+            if (!window.confirm(pick("تغيير الدور الأساسي؟", "Change the system role?"))) return;
+            void perform(async () => {
+              const result = await supabase?.rpc("set_awexen_user_access", {
+                target_user_id: employee.id, new_role: newRole, active: employee.active,
+              });
+              if (!result || result.error) throw new Error(result?.error?.message);
+              setDraft(null);
+            }, pick("تم تحديث الدور الأساسي.", "System role updated."));
+          }}>
+            {systemRoles.map(([value, ar, en]) => <option key={value} value={value}>{pick(ar, en)}</option>)}
+          </select>
+        </label>}
+        {employee && !employee.outsideDirectory && <label className="block text-sm">
           {pick("الدور المخصص", "Custom role")}
           <select disabled={!can("assign_role")} className={inputClass} value={employee.custom_role ?? ""} onChange={(event) => update({ kind: "employee", employee: { ...employee, custom_role: event.target.value || null } })}>
             <option value="">{pick("بدون دور مخصص", "No custom role")}</option>
             {directory.roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
           </select>
         </label>}
-        <input className={inputClass} aria-label={pick("بحث الصلاحيات", "Search permissions")} placeholder={pick("بحث الصلاحيات", "Search permissions")} value={search} onChange={(event) => setSearch(event.target.value)} />
-        <div className="grid max-h-[55vh] gap-3 overflow-auto md:grid-cols-2">
-          {[...grouped].map(([module, keys]) => <fieldset key={module} className="rounded-lg border border-white/10 p-3">
-            <legend className="px-1 text-sm font-semibold">{lang === "ar" ? modules[module] ?? format(module) : format(module)}</legend>
-            {draft.kind === "role" && <div className="mb-2 flex flex-wrap gap-2">
-              <button type="button" className="admin-button-secondary" onClick={() => update({ ...draft, permissions: [...new Set([...draft.permissions, ...keys])] })}>{pick("تحديد المعروض", "Select shown")}</button>
-              <button type="button" className="admin-button-secondary" onClick={() => update({ ...draft, permissions: draft.permissions.filter((key) => !keys.includes(key)) })}>{pick("إلغاء تحديد المعروض", "Clear shown")}</button>
-            </div>}
-            {keys.map((key) => {
-              const action = key.split(".")[1];
-              const label = lang === "ar" ? actions[action] ?? format(action) : format(action);
-              if (draft.kind === "role") return <label key={key} className="flex items-center gap-2 py-1 text-sm">
-                <input type="checkbox" checked={draft.permissions.includes(key)} onChange={(event) => update({
-                  ...draft, permissions: event.target.checked ? [...draft.permissions, key] : draft.permissions.filter((item) => item !== key),
-                })} />{label}
-              </label>;
-              const current = draft.employee;
-              const effective = current.active && (current.overrides[key] ?? inherited.has(key));
-              return <label key={key} className="grid grid-cols-[1fr_auto] items-center gap-2 py-1 text-sm">
-                <span>{label} <small className="text-white/55">{effective ? pick("مسموح", "Allowed") : pick("محظور", "Denied")}</small></span>
-                <select disabled={!can("assign_permission")} className={inputClass} value={key in current.overrides ? String(current.overrides[key]) : "inherit"} onChange={(event) => {
-                  const overrides = { ...current.overrides };
-                  if (event.target.value === "inherit") delete overrides[key];
-                  else overrides[key] = event.target.value === "true";
-                  update({ kind: "employee", employee: { ...current, overrides } });
-                }}>
-                  <option value="inherit">{pick("توريث", "Inherit")}</option>
-                  <option value="true">{pick("سماح", "Allow")}</option>
-                  <option value="false">{pick("منع", "Deny")}</option>
-                </select>
-              </label>;
-            })}
-          </fieldset>)}
-          {grouped.size === 0 && <p>{pick("لا توجد صلاحيات مطابقة.", "No matching permissions.")}</p>}
-        </div>
+        {!employee?.outsideDirectory && <>
+          <input className={inputClass} aria-label={pick("بحث الصلاحيات", "Search permissions")} placeholder={pick("بحث الصلاحيات", "Search permissions")} value={search} onChange={(event) => setSearch(event.target.value)} />
+          <div className="grid max-h-[55vh] gap-3 overflow-auto md:grid-cols-2">
+            {[...grouped].map(([module, keys]) => <fieldset key={module} className="rounded-lg border border-white/10 p-3">
+              <legend className="px-1 text-sm font-semibold">{lang === "ar" ? modules[module] ?? format(module) : format(module)}</legend>
+              {draft.kind === "role" && <div className="mb-2 flex flex-wrap gap-2">
+                <button type="button" className="admin-button-secondary" onClick={() => update({ ...draft, permissions: [...new Set([...draft.permissions, ...keys])] })}>{pick("تحديد المعروض", "Select shown")}</button>
+                <button type="button" className="admin-button-secondary" onClick={() => update({ ...draft, permissions: draft.permissions.filter((key) => !keys.includes(key)) })}>{pick("إلغاء تحديد المعروض", "Clear shown")}</button>
+              </div>}
+              {keys.map((key) => {
+                const action = key.split(".")[1];
+                const label = lang === "ar" ? actions[action] ?? format(action) : format(action);
+                if (draft.kind === "role") return <label key={key} className="flex items-center gap-2 py-1 text-sm">
+                  <input type="checkbox" checked={draft.permissions.includes(key)} onChange={(event) => update({
+                    ...draft, permissions: event.target.checked ? [...draft.permissions, key] : draft.permissions.filter((item) => item !== key),
+                  })} />{label}
+                </label>;
+                const current = draft.employee;
+                const effective = current.active && (current.overrides[key] ?? inherited.has(key));
+                return <label key={key} className="grid grid-cols-[1fr_auto] items-center gap-2 py-1 text-sm">
+                  <span>{label} <small className="text-white/55">{effective ? pick("مسموح", "Allowed") : pick("محظور", "Denied")}</small></span>
+                  <select disabled={!can("assign_permission")} className={inputClass} value={key in current.overrides ? String(current.overrides[key]) : "inherit"} onChange={(event) => {
+                    const overrides = { ...current.overrides };
+                    if (event.target.value === "inherit") delete overrides[key];
+                    else overrides[key] = event.target.value === "true";
+                    update({ kind: "employee", employee: { ...current, overrides } });
+                  }}>
+                    <option value="inherit">{pick("توريث", "Inherit")}</option>
+                    <option value="true">{pick("سماح", "Allow")}</option>
+                    <option value="false">{pick("منع", "Deny")}</option>
+                  </select>
+                </label>;
+              })}
+            </fieldset>)}
+            {grouped.size === 0 && <p>{pick("لا توجد صلاحيات مطابقة.", "No matching permissions.")}</p>}
+          </div>
+        </>}
         <div className="flex gap-2">
-          <button disabled={busy || (draft.kind === "employee" && !canEditEmployee)} type="submit" className="admin-button-primary">{pick("حفظ", "Save")}</button>
+          {!employee?.outsideDirectory && <button disabled={busy || (draft.kind === "employee" && !canEditEmployee)} type="submit" className="admin-button-primary">{pick("حفظ", "Save")}</button>}
           <button disabled={busy} type="button" className="admin-button-secondary" onClick={() => begin(null)}>{pick("إلغاء", "Cancel")}</button>
         </div>
       </form>}
@@ -266,6 +322,6 @@ export default function PermissionManager({ permissions, owner }: { permissions:
           </li>)}
         </ul>
       </details>}
-    </section>
+    </div>
   );
 }

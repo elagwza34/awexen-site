@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Check, Loader2, RefreshCw, Save, ShieldAlert, UserRoundPlus } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { defaultAdminSettings, readStoredSettings, writeStoredSettings, type AdminSettings } from "../lib/admin";
 import { supabase } from "../lib/supabase";
-import type { AdminRole } from "./types";
 
 const managedSettings = new Set<keyof AdminSettings>(["analyticsId", "metaPixelId", "googleTagId", "customHead"]);
 
@@ -176,63 +175,5 @@ export function PricingSettingsPanel({ canEdit }: { canEdit: boolean }) {
       <div className="flex items-center justify-between border-t border-white/8 pt-4"><p className={`text-[11px] ${message?.startsWith("تم") ? "text-emerald-300" : "text-red-300"}`}>{message}</p><button disabled={saving} className="admin-button-primary">{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}حفظ</button></div>
       </fieldset>
     </form>
-  );
-}
-
-type ProfileRow = { user_id: string; email: string; full_name: string; role: AdminRole; is_active: boolean; created_at: string };
-const roles: Array<{ value: AdminRole; label: string }> = [
-  { value: "owner", label: "مالك" }, { value: "admin", label: "مدير" }, { value: "editor", label: "محرر محتوى" },
-  { value: "hr", label: "موارد بشرية" }, { value: "support", label: "دعم وعملاء" }, { value: "viewer", label: "بدون دخول للوحة" },
-];
-
-export function UsersPanel() {
-  const [rows, setRows] = useState<ProfileRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    if (!supabase) return setLoading(false);
-    const { data, error } = await supabase.from("profiles").select("user_id,email,full_name,role,is_active,created_at").order("created_at", { ascending: false });
-    setMessage(error?.message ?? null);
-    setRows((data ?? []) as ProfileRow[]);
-    setLoading(false);
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
-
-  const saveAccess = async (row: ProfileRow) => {
-    if (!supabase) return;
-    const { error } = await supabase.rpc("set_awexen_user_access", { target_user_id: row.user_id, new_role: row.role, active: row.is_active });
-    setMessage(error ? error.message : "تم تحديث الصلاحية. تتطلب إعادة التفعيل تسجيل دخول جديدًا.");
-  };
-
-  const revokeStaffSessions = async (row: ProfileRow) => {
-    if (!supabase || !window.confirm("هل تريد إلغاء وصول هذا المستخدم إلى لوحة الإدارة من جلساته الحالية؟")) return;
-    const { error } = await supabase.rpc("awexen_revoke_employee_sessions", { target_user_id: row.user_id });
-    setMessage(error ? error.message : "تم إلغاء وصول الجلسات الحالية إلى لوحة الإدارة.");
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between border-b border-white/8 pb-4"><div><h2 className="text-[17px] font-extrabold">المستخدمون والأدوار</h2><p className="mt-1 text-[11.5px] text-white/45">صلاحيات منفصلة للمحتوى والتوظيف والعملاء والإدارة.</p></div><button type="button" onClick={() => void load()} className="admin-button-secondary"><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />تحديث</button></div>
-      <div className="flex gap-3 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4 text-[11.5px] leading-6 text-amber-100/75"><ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" /><p><strong className="text-amber-100">إضافة المستخدم بأمان:</strong> أنشئه أولًا من Supabase Authentication → Users. سيظهر هنا تلقائيًا بدور Viewer، ثم عيّن صلاحياته. لا تضع مفتاح service_role داخل الواجهة مطلقًا.</p></div>
-      {message && <p className={`rounded-lg p-3 text-[11px] ${message.startsWith("تم") ? "bg-emerald-500/8 text-emerald-300" : "bg-red-500/8 text-red-300"}`}>{message}</p>}
-      {rows.length === 0 && !loading ? <div className="grid min-h-32 place-items-center rounded-xl border border-dashed border-white/10 text-[12px] text-white/40"><UserRoundPlus className="mb-2 h-5 w-5" />لا توجد ملفات مستخدمين. شغّل ملف SQL أولًا.</div> : (
-        <div className="overflow-hidden rounded-xl border border-white/8">
-          {rows.map((row, index) => (
-            <div key={row.user_id} className="grid gap-3 border-b border-white/8 bg-white/[0.018] p-4 last:border-b-0 lg:grid-cols-[1fr_180px_100px_auto] lg:items-center">
-              <div className="min-w-0"><p className="truncate text-[12px] font-bold">{row.full_name || "بدون اسم"}</p><p dir="ltr" className="mt-1 truncate text-left text-[10px] text-white/35">{row.email}</p></div>
-              <select value={row.role} onChange={(event) => setRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, role: event.target.value as AdminRole } : item))} className="rounded-lg border border-white/10 bg-ink-950 px-3 py-2 text-[11px] text-white/70 outline-none">{roles.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}</select>
-              <label className="flex items-center gap-2 text-[10.5px] text-white/55"><input type="checkbox" checked={row.is_active} onChange={(event) => setRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, is_active: event.target.checked } : item))} className="h-4 w-4 accent-orange-500" />نشط</label>
-              <button type="button" onClick={() => void saveAccess(row)} className="admin-button-secondary"><Check className="h-3.5 w-3.5" />تطبيق</button>
-              {row.role !== "owner" && row.role !== "viewer" && (
-                <button type="button" onClick={() => void revokeStaffSessions(row)} className="admin-button-secondary">إلغاء جلسات الإدارة</button>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }

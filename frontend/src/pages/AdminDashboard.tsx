@@ -40,7 +40,7 @@ import InboxManager from "../admin/InboxManager";
 import { initiativeFields } from "../admin/initiativeFields";
 import CrmWorkspace from "../admin/crm/CrmWorkspace";
 import OverviewPanel from "../admin/OverviewPanel";
-import { PricingSettingsPanel, SiteSettingsPanel, UsersPanel } from "../admin/SettingsPanels";
+import { PricingSettingsPanel, SiteSettingsPanel } from "../admin/SettingsPanels";
 import PermissionManager from "../admin/PermissionManager";
 import EmployeeCreateForm from "../admin/EmployeeCreateForm";
 import { canViewGranularSection, resolveAdminSection } from "../admin/sectionAccess";
@@ -81,7 +81,7 @@ const navItems: Array<{
   { key: "knowledge", label: "معرفة AI", icon: Sparkles, roles: ["owner", "admin", "editor"], group: "المعرفة" },
   { key: "inquiries", label: "أسئلة الزوار", icon: MessageCircleQuestion, roles: ["owner", "admin", "editor", "support"], group: "المعرفة" },
   { key: "pricing", label: "التسعير والتقسيط", icon: CircleDollarSign, roles: ["owner", "admin"], group: "النظام" },
-  { key: "users", label: "المستخدمون", icon: UserCog, roles: ["owner", "admin"], group: "النظام" },
+  { key: "users", label: "المستخدمين", icon: UserCog, roles: ["owner", "admin"], group: "النظام" },
   { key: "settings", label: "إعدادات الموقع", icon: Settings, roles: ["owner", "admin"], group: "النظام" },
 ];
 
@@ -383,9 +383,14 @@ export default function AdminDashboard({ userId }: { userId: string }) {
           )}
 
           {active === "pricing" && <PricingSettingsPanel canEdit={permissions.has("pricing.edit")} />}
-          {active === "users" && role === "owner" && <UsersPanel />}
-          {active === "users" && canViewEmployees && <PermissionManager permissions={permissions} owner={role === "owner"} />}
-          {active === "users" && !canViewEmployees && canCreateEmployees && <EmployeeCreateForm />}
+          {active === "users" && (canViewEmployees || canCreateEmployees) && (
+            <section className="space-y-5">
+              <h2 className="text-lg font-bold">المستخدمين</h2>
+              {canViewEmployees
+                ? <PermissionManager permissions={permissions} owner={role === "owner"} />
+                : <EmployeeCreateForm />}
+            </section>
+          )}
           {active === "settings" && <SiteSettingsPanel canEdit={permissions.has("settings.edit")}
             canViewSensitive={permissions.has("settings.view_sensitive")} canManage={permissions.has("settings.manage")} />}
         </main>
