@@ -1,7 +1,9 @@
 # Rollback and recovery
 
-Disable `META_LEADS_ENABLED` and stop scheduler invocations. Revert the release using the existing GitHub/Hostinger workflow if needed. Keep the private queue and imported clients during recovery. The migration is additive.
+Disable Meta intake with `META_LEADS_ENABLED=false` and switch off website CAPI, CRM feedback, reconciliation and insights in the Owner panel. Unschedule the corresponding Cron jobs or pause the external scheduler. Leave the original CRM data and the queue/outbox intact.
 
-After correcting a verified mapping or credential problem, a database owner can requeue a specific dead-letter event by ID in the SQL Editor. Set `status='pending'`, `attempts=0`, `lease_id=null`, `failure=null` and `available_at=now()`, with both `lead_id` and `status='dead'` in the WHERE clause. Review counts by status and failure without exporting lead data.
+Revert the frontend and Edge Functions through the existing release workflow if required. Retain additive schema while restoring the previous release. The previous CRM UI does not present assigned-only users, so confirm scope with representatives of those roles before switching back. If migrating forward again, test the scope, qualification and attribution records against the restored deployment.
 
-`rollback-disable.sql` revokes worker access while preserving records. Re-grant the migration's three service-role EXECUTE grants when restoring service.
+The database owner can run [rollback-disable.sql](rollback-disable.sql) to disable integration switches and remove intake, sync and CAPI worker execution. It preserves business records and public inquiry submission. Restore the RPC grants from the reviewed ordered migrations only after verifying worker credentials.
+
+After correcting mappings, permissions or credentials, retry through the Owner panel. Website event retries require a matching payload and a timestamp within 48 hours. CRM events expire after seven days. Withdrawn or ineligible events remain cancelled. Replay webhooks safely by Meta ID. Rerun failed historical or insights jobs for the same dates. Completed Insights snapshots continue to serve reports while a replacement job runs.

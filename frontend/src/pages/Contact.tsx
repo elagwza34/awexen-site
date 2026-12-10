@@ -1,4 +1,5 @@
 import { metaPixelReady, trackMetaEvent } from "../lib/metaPixel";
+import { submitWebsiteLead } from "../lib/metaCapi";
 import { useRef, useState } from "react";
 import { trackConversion } from "../lib/analytics";
 import { Link } from "react-router-dom";
@@ -49,7 +50,7 @@ export default function Contact() {
     whatsapp: "Chat with us on WhatsApp", mapTitle: "Awexen location", error: "We could not send your request right now. Check your connection and try again.",
   };
   const [sent, setSent] = useState(false);
-  const submissionId = useRef(`contact:${crypto.randomUUID()}`);
+  const submissionId = useRef(crypto.randomUUID());
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,32 +89,17 @@ export default function Contact() {
     }
 
     try {
-      const { error: supabaseError } = await supabase.from("contact_messages").insert([
-        {
-          name: form.name,
-          phone: form.phone,
-          email: form.email,
-          service: form.service,
-          budget: form.budget,
-          message: form.message,
-        },
-      ]);
+      await submitWebsiteLead(supabase, "contact", submissionId.current, form);
 
-      setBusy(false);
-
-      if (supabaseError) {
-        throw supabaseError;
-      }
-
-      trackConversion("generate_lead", submissionId.current);
+      trackConversion("generate_lead", `contact:${submissionId.current}`);
       if (metaConsentAtSubmit) trackMetaEvent("Lead", submissionId.current);
       setSent(true);
       setForm({ name: "", phone: "", email: "", service: "", budget: "", message: "" });
     } catch (submitError) {
       console.warn("[contact] submission failed", submitError);
-      setBusy(false);
       setError(copy.error);
     } finally {
+      setBusy(false);
       submitting.current = false;
     }
   };
@@ -148,7 +134,7 @@ export default function Contact() {
                     {copy.successText}
                   </p>
                   <button
-                    onClick={() => setSent(false)}
+                    onClick={() => { submissionId.current = crypto.randomUUID(); setSent(false); }}
                     className="mt-2 rounded-xl border-2 border-ink-900 px-6 py-2.5 text-[14px] font-bold text-ink-900 transition-colors hover:border-brand-500 hover:bg-brand-500 hover:text-white"
                   >
                     {copy.another}

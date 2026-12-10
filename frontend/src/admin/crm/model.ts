@@ -26,8 +26,9 @@ export const clientStages = [
   ['lead','عميل محتمل'], ['qualified','مؤهل'], ['proposal','عرض سعر'], ['active','عميل نشط'], ['completed','مكتمل'], ['lost','غير مهتم'],
 ] as const;
 export const dealStages = [
-  ['lead','فرصة جديدة',10], ['qualified','تأهيل',30], ['proposal','عرض سعر',50],
-  ['negotiation','تفاوض',75], ['won','تم الفوز',100], ['lost','خسارة',0],
+  ['lead','فرصة جديدة',10], ['contacted','تم التواصل',20], ['qualified','تأهيل',30],
+  ['meeting','اجتماع مجدول',40], ['proposal','عرض سعر',50],
+  ['negotiation','تفاوض',75], ['won','تم الفوز',100], ['lost','خسارة',0], ['unqualified','غير مؤهل',0],
 ] as const;
 export const priorities = [['low','منخفضة'],['normal','عادية'],['high','عالية']] as const;
 export const activityKinds = [['note','ملاحظة'],['call','مكالمة'],['email','بريد إلكتروني'],['whatsapp','واتساب'],['meeting','اجتماع'],['system','تحديث النظام']] as const;
@@ -40,7 +41,7 @@ export const isOverdue = (task: Task, day = today()) => task.status === 'open' &
 const sumMoney = (values: number[]) => values.reduce((sum,value)=>sum+Math.round(Number(value)*100),0)/100;
 export const paidFor = (payments: Payment[], dealId: string) => sumMoney(payments.filter(p => p.deal_id === dealId).map(p=>p.amount));
 export function summarize(deals: Deal[], payments: Payment[]) {
-  const open = deals.filter(d => !['won','lost'].includes(d.stage));
+  const open = deals.filter(d => !['won','lost','unqualified'].includes(d.stage));
   const won = deals.filter(d => d.stage === 'won');
   return {
     pipeline: sumMoney(open.map(d=>d.value)),
@@ -59,7 +60,31 @@ export function exportCsv(filename: string, headers: string[], rows: (string | n
     return `"${text.replace(/"/g,'""')}"`;
   };
   const csv = '\uFEFF' + [headers,...rows].map(row => row.map(quote).join(',')).join('\r\n');
-  const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  downloadExport(filename, new Blob([csv],{type:'text/csv;charset=utf-8'}));
+}
+
+export function spreadsheetXml(headers: string[], rows: (string | number)[][]) {
+  const sheetCapacity = 65_535;
+  const sheets = Math.max(1, Math.ceil(rows.length / sheetCapacity));
+  const rowXml = (row: (string | number)[]) => `<Row>${row.map(value => {
+    if (typeof value === 'number' && Number.isFinite(value)) return `<Cell><Data ss:Type="Number">${value}</Data></Cell>`;
+    const text = String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return `<Cell><Data ss:Type="String">${text}</Data></Cell>`;
+  }).join('')}</Row>`;
+  const pages = Array.from({ length: sheets }, (_, page) =>
+    `<Worksheet ss:Name="CRM ${page + 1}"><Table>${[headers, ...rows.slice(page * sheetCapacity, (page + 1) * sheetCapacity)].map(rowXml).join('')}</Table></Worksheet>`);
+  return '<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>' +
+    '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
+    pages.join('') + '</Workbook>';
+}
+
+export function exportExcel(filename: string, headers: string[], rows: (string | number)[][]) {
+  downloadExport(filename, new Blob([spreadsheetXml(headers, rows)], { type: 'application/xml;charset=utf-8' }));
+}
+
+function downloadExport(filename: string, file: Blob) {
+  const url = URL.createObjectURL(file);
   const link = document.createElement('a'); link.href=url; link.download=filename; link.click();
   setTimeout(() => URL.revokeObjectURL(url),1000);
 }

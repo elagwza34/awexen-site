@@ -3,6 +3,13 @@ import { canViewGranularSection, resolveAdminSection } from "../../src/admin/sec
 import type { SectionKey } from "../../src/admin/types";
 
 describe("dashboard permission routing", () => {
+  it("requires an explicit CRM visibility scope in addition to basic CRM access", () => {
+    const base = ["clients.view", "clients.view_sensitive"];
+    expect(canViewGranularSection("clients", new Set(base))).toBe(false);
+    expect(canViewGranularSection("clients", new Set([...base, "clients.view_assigned"]))).toBe(true);
+    expect(canViewGranularSection("clients", new Set([...base, "clients.view_all"]))).toBe(true);
+    expect(canViewGranularSection("clients", new Set(["clients.view", "clients.view_all"]))).toBe(false);
+  });
   it("requires the analytics view grant for navigation and direct URL resolution", () => {
     expect(canViewGranularSection("analytics", new Set(["monitoring.view"]))).toBe(false);
     expect(resolveAdminSection("analytics", new Set(["overview"]))).toBe("overview");

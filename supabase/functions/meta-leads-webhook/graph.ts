@@ -1,6 +1,6 @@
 import { isId, parseMetaJson } from "./handler.ts";
 
-export type FailureCode = "rate_limit" | "credentials" | "permissions" | "unavailable" | "invalid_lead" | "mapping" | "database";
+export type FailureCode = "rate_limit" | "credentials" | "permissions" | "unavailable" | "invalid_lead" | "mapping" | "database" | "account_timezone";
 
 export class LeadFailure extends Error {
   constructor(public code: FailureCode, public retryable: boolean) { super(code); }

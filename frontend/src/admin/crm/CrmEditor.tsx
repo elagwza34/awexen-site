@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Loader2, Plus, Trash2, X } from 'lucide-react';
-import { activityKinds, clientStages, dealStages, money, paymentMethods, priorities, today, type CrmData, type InvoiceItem } from './model';
+import { activityKinds, clientStages, money, paymentMethods, priorities, today, type CrmData, type InvoiceItem } from './model';
 
 export type EditorKind = 'client' | 'deal' | 'task' | 'activity' | 'payment' | 'contact' | 'invoice';
 export type EditorState = { kind: EditorKind; id?: string; clientId?: string; values?: Record<string,unknown> };
-type Props = { editor: EditorState; data: CrmData; onClose: () => void; onSave: (values: Record<string,unknown>) => Promise<void> };
+type Props = { editor: EditorState; data: CrmData; canAssign: boolean; stages: readonly (readonly [string,string,number])[]; onClose: () => void; onSave: (values: Record<string,unknown>) => Promise<void> };
 const names: Record<EditorKind,string> = {client:'عميل',deal:'صفقة',task:'مهمة',activity:'تواصل',payment:'دفعة',contact:'جهة اتصال',invoice:'فاتورة'};
 const defaults: Record<EditorKind, Record<string,unknown>> = {
   client:{name:'',company:'',email:'',phone:'',source:'manual',stage:'lead',service:'',owner_id:'',notes:'',website:'',address:'',tags:'',priority:'normal',next_follow_up:''},
@@ -16,10 +16,13 @@ const defaults: Record<EditorKind, Record<string,unknown>> = {
   invoice:{client_id:'',deal_id:'',issued_on:today(),due_on:today(),status:'draft',tax_rate:0,notes:''},
 };
 
-export default function CrmEditor({editor,data,onClose,onSave}: Props) {
+export default function CrmEditor({editor,data,canAssign,stages,onClose,onSave}: Props) {
   const dialogRef=useRef<HTMLDialogElement>(null);
   const [values,setValues]=useState<Record<string,unknown>>(()=>{
     const selected:Record<string,unknown>={...defaults[editor.kind],...editor.values,client_id:editor.clientId ?? editor.values?.client_id ?? ''};
+    if(editor.kind==='deal' && !editor.id && editor.values?.probability===undefined) {
+      selected.probability=stages.find(([stage])=>stage===selected.stage)?.[2] ?? 10;
+    }
     if(Array.isArray(selected.tags)) selected.tags=selected.tags.join('، ');
     return selected;
   });
@@ -44,12 +47,13 @@ export default function CrmEditor({editor,data,onClose,onSave}: Props) {
       change(key,e.target.value);
       if(key==='client_id') setValues(v=>({...v,client_id:e.target.value,deal_id:'',invoice_id:''}));
       if(key==='deal_id') change('invoice_id','');
-      if(key==='stage' && editor.kind==='deal') change('probability',dealStages.find(s=>s[0]===e.target.value)?.[2] ?? 10);
+      if(key==='stage' && editor.kind==='deal') change('probability',stages.find(s=>s[0]===e.target.value)?.[2] ?? 10);
     }}>{!required && <option value="">غير محدد</option>}{required && !value(key) && <option value="">اختر...</option>}{options.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
   );
   const notes=(key='notes',label='ملاحظات')=><label className="crm-field sm:col-span-2"><span>{label}</span><textarea className="admin-input min-h-28" name={key} value={value(key)} maxLength={10000} required={key==='body'} onChange={e=>change(key,e.target.value)}/></label>;
   const memberOptions=data.members.map(m=>[m.user_id,m.full_name || m.user_id] as const);
   const memberSelect=(key:string,label:string)=>{
+    if (!canAssign) return null;
     const options=[...memberOptions];
     if(value(key) && !options.some(([id])=>id===value(key))) options.push([value(key),'المسؤول الحالي']);
     return select(key,label,options);
@@ -67,11 +71,16 @@ export default function CrmEditor({editor,data,onClose,onSave}: Props) {
       const duplicate=data.clients.find(c=>c.id!==editor.id && !c.archived_at && ((payload.email && c.email.toLowerCase()===String(payload.email).toLowerCase()) || (payload.phone && c.phone.replace(/\D/g,'')===String(payload.phone).replace(/\D/g,''))));
       if(duplicate) return setError(`يوجد عميل بنفس البريد أو الهاتف: ${duplicate.name}. راجع ملفه لتجنب التكرار.`);
     }
+    if (!canAssign) {
+      delete payload.owner_id;
+      delete payload.assignee_id;
+    }
     if(editor.kind==='deal') {
       payload.value=Number(payload.value); payload.probability=Number(payload.probability);
-      if(payload.stage==='lost' && !payload.lost_reason) return setError('اكتب سبب خسارة الصفقة.');
+      if((payload.stage==='lost' || payload.stage==='unqualified') && !payload.lost_reason) return setError('اكتب سبب خسارة الصفقة أو عدم تأهيلها.');
+      if(payload.stage==='won' && Number(payload.value) <= 0) return setError('أدخل القيمة الفعلية للصفقة المكتسبة.');
       if(payload.stage==='won') payload.probability=100;
-      if(payload.stage==='lost') payload.probability=0;
+      if(payload.stage==='lost' || payload.stage==='unqualified') payload.probability=0;
     }
     if(editor.kind==='payment') payload.amount=Number(payload.amount);
     if(editor.kind==='invoice') {
@@ -95,10 +104,10 @@ export default function CrmEditor({editor,data,onClose,onSave}: Props) {
           {memberSelect('owner_id','الموظف المسؤول')}{field('next_follow_up','موعد المتابعة القادم','date')}{field('website','رابط الموقع','url')}{field('address','العنوان')}{field('tags','الوسوم (افصل بينها بفاصلة)')}{notes()}
         </>}
         {editor.kind==='deal' && <>
-          {field('title','عنوان الصفقة','text',true)}{field('service','الخدمة')}{select('stage','مرحلة الصفقة',dealStages,true)}
+          {field('title','عنوان الصفقة','text',true)}{field('service','الخدمة')}{select('stage','مرحلة الصفقة',stages,true)}
           {field('value','قيمة الصفقة (ج.م)','number',true,{min:0,step:'0.01',max:999999999999})}{field('probability','احتمالية الإغلاق %','number',true,{min:0,max:100})}
           {field('expected_close','تاريخ الإغلاق المتوقع','date')}{memberSelect('owner_id','مسؤول الصفقة')}
-          {value('stage')==='lost' && field('lost_reason','سبب الخسارة','text',true)}{notes()}
+          {['lost','unqualified'].includes(value('stage')) && field('lost_reason','سبب الخسارة أو عدم التأهيل','text',true)}{notes()}
         </>}
         {editor.kind==='task' && <>
           {field('title','عنوان المهمة','text',true)}{select('deal_id','الصفقة المرتبطة',deals.map(d=>[d.id,d.title]))}

@@ -25,7 +25,11 @@ const viewRequirements: Partial<Record<SectionKey, readonly string[]>> = {
 };
 
 export function canViewGranularSection(section: SectionKey, permissions: ReadonlySet<string>): boolean | undefined {
-  return viewRequirements[section]?.every((action) => permissions.has(`${section}.${action}`));
+  const allowed = viewRequirements[section]?.every((action) => permissions.has(`${section}.${action}`));
+  if (section === "clients") {
+    return Boolean(allowed && (permissions.has("clients.view_all") || permissions.has("clients.view_assigned")));
+  }
+  return allowed;
 }
 
 export function resolveAdminSection(requested: string | null, visible: ReadonlySet<SectionKey>): SectionKey {

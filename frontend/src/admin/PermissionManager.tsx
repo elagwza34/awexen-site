@@ -44,6 +44,9 @@ const modules: Record<string, string> = {
   knowledge: "قاعدة المعرفة", inquiries: "الاستفسارات", pricing: "الأسعار", users: "الموظفون", settings: "الإعدادات",
 };
 const actions: Record<string, string> = {
+  view_assigned: "عرض العملاء المسندين", view_all: "عرض كل العملاء", assign: "إسناد العملاء والمتابعات",
+  manage_deals: "إدارة الصفقات", view_analytics: "عرض تقارير إدارة العملاء",
+  manage_scoring: "إدارة قواعد تقييم العملاء المحتملين", manage_integration: "إدارة تكامل Meta",
   view: "عرض", create: "إنشاء", edit: "تعديل", delete: "حذف", approve: "موافقة", reject: "رفض",
   publish: "نشر", export: "تصدير", manage: "إدارة", view_sensitive: "عرض البيانات الحساسة",
   view_financial: "عرض البيانات المالية", assign_role: "تعيين دور", assign_permission: "تعيين صلاحية",

@@ -1,11 +1,11 @@
 import { supabase } from '../../lib/supabase';
 import type { CrmData } from './model';
 
-export async function fetchRows<T>(table: string, order = 'created_at'): Promise<T[]> {
+export async function fetchRows<T>(table: string, order = 'created_at', primaryKey = 'id'): Promise<T[]> {
   if (!supabase) throw new Error('اتصال قاعدة البيانات غير مهيأ.');
   const rows: T[] = [];
   for (let offset=0;;offset+=500) {
-    const {data,error} = await supabase.from(table).select('*').order(order,{ascending:false}).order(table === 'profiles' ? 'user_id' : 'id').range(offset,offset+499);
+    const {data,error} = await supabase.from(table).select('*').order(order,{ascending:false}).order(table === 'profiles' ? 'user_id' : primaryKey).range(offset,offset+499);
     if(error) throw error;
     rows.push(...(data ?? []) as T[]);
     if(!data || data.length < 500) return rows;
@@ -69,4 +69,10 @@ export async function removePayment(id: string) {
   const {error,data} = await supabase.from('crm_payments').delete().eq('id',id).select('id').single();
   if(error) throw error;
   if(!data) throw new Error('لم يتم إلغاء الدفعة. راجع صلاحيات حسابك.');
+}
+
+export async function updateClientsInBulk(ids: string[], operation: 'assign' | 'archive', assignee: string | null) {
+  if (!supabase) throw new Error('Supabase unavailable');
+  const { error } = await supabase.rpc('awexen_crm_bulk_clients', { targets: ids, operation, assignee });
+  if (error) throw error;
 }

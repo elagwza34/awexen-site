@@ -1,3 +1,4 @@
+import { reconcileMetaCapiConsent } from "./metaCapi";
 import { trackMetaEvent } from "./metaPixel";
 import { googleTrackingReady, injectAnalyticsScripts, metaLocationSafe, optionalTrackingAllowed } from "./admin";
 import { CONSENT_EVENT, CONSENT_KEY, hasOptionalConsent, readConsent } from "./consent";
@@ -63,6 +64,7 @@ function clearTrackingCookies() {
 }
 
 function reconcileConsent() {
+  reconcileMetaCapiConsent();
   const target = window as TrackingWindow;
   if (hasOptionalConsent()) {
     target["ga-disable-G-E76S8S841V"] = false;

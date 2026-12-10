@@ -1,5 +1,14 @@
 # Database schema
 
-Migration `supabase/migrations/202612100001_meta_lead_intake.sql` adds three private tables. `meta_lead_forms` stores exact form-key mappings. `meta_webhook_events` stores identifiers, bounded retry state and redacted failure reasons. `meta_lead_attribution` links imported clients to original Meta identifiers, submission time and mapped qualification fields. Queue and attribution data are separate from the client APIs.
+| Migration | Data and interfaces |
+| --- | --- |
+| `001_meta_lead_intake` | Private form maps, webhook and attribution tables, intake enqueue/claim/finish |
+| `002_meta_conversion_outbox` | Private conversion outbox, consent receipts and withdrawal records, CRM eligibility, per-stream state, website submit/withdraw RPCs |
+| `003_crm_assignment_scope` | Existing permission registry extensions, scope-aware policies and scoped export paths |
+| `004_crm_qualification_and_pipeline` | Lead profiles, versioned scoring rules, stage history and pipeline settings on the existing CRM |
+| `005_meta_operations` | Private sync jobs, spend snapshots and notification records, owner and worker RPCs |
+| `006_crm_marketing_analytics` | Permission-checked CRM reporting RPC with scoped cohorts |
 
-The worker uses service-role-only RPCs `awexen_meta_enqueue(jsonb)`, `awexen_meta_claim()` and `awexen_meta_finish(text,uuid,jsonb,text,boolean)`. Migration does not rewrite existing client rows. Processed queue rows currently serve as replay guards and have no automated retention.
+The ordered date-prefixed files are listed in the [production runbook](10_PRODUCTION_DEPLOYMENT.md). Private tables have RLS and explicit revocations. Browser access uses narrow, role-checked RPCs. The migration package does not repurpose existing client/deal IDs or replace prior migration history.
+
+Queued website matching fields are redacted after delivery, withdrawal, permanent validation failure or expiry. The website worker prunes redacted website outbox metadata after 30 days. Intake lead IDs retain a replay marker and attribution remains associated with business records. Retention for durable intake, CRM feedback and notification metadata needs a defined business schedule before production acceptance.

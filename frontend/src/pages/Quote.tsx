@@ -1,5 +1,6 @@
 import { metaPixelReady, trackMetaEvent } from "../lib/metaPixel";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { submitWebsiteLead } from "../lib/metaCapi";
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertCircle,
@@ -115,6 +116,8 @@ export default function Quote() {
   const ar = lang === "ar";
 
   const [form, setForm] = useState<FormState>(EMPTY);
+  const submissionId = useRef(crypto.randomUUID());
+  const submitting = useRef(false);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -321,50 +324,23 @@ export default function Quote() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busy) return;
+    if (submitting.current || sent) return;
+    submitting.current = true;
     setBusy(true);
     setError(null);
 
     if (!supabase) {
+      submitting.current = false;
       setBusy(false);
       setError(copy.error);
       return;
     }
 
     try {
-      const metaEventId = metaPixelReady() ? crypto.randomUUID() : undefined;
-      const { error: insertError } = await supabase.from("quote_requests").insert([
-        {
-          name: form.name,
-          phone: form.phone,
-          email: form.email,
-          project_type: form.project_type,
-          industry: form.industry,
-          current_site: form.current_site,
-          goals: form.goals,
-          pages: form.pages,
-          languages: form.languages,
-          design_style: form.design_style,
-          colors: form.colors,
-          logo: form.logo,
-          content_ready: form.content_ready,
-          products: form.products,
-          payments: form.payments,
-          features: form.features,
-          hosting: form.hosting,
-          domain: form.domain,
-          seo: form.seo,
-          analytics: form.analytics,
-          maintenance: form.maintenance,
-          timeline: form.timeline,
-          budget: form.budget,
-          reference: form.reference,
-          notes: form.notes,
-        },
-      ]);
-
-      if (insertError) throw insertError;
-      if (metaEventId) trackMetaEvent("Lead", metaEventId);
+      const metaConsentAtSubmit = metaPixelReady();
+      const { consent: _consent, ...fields } = form;
+      await submitWebsiteLead(supabase, "quote", submissionId.current, fields);
+      if (metaConsentAtSubmit) trackMetaEvent("Lead", submissionId.current);
 
       setSent(true);
       setForm(EMPTY);
@@ -372,6 +348,7 @@ export default function Quote() {
       console.warn("[quote] submission failed", submitError);
       setError(copy.error);
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   };
@@ -499,7 +476,7 @@ export default function Quote() {
                   <p className="max-w-md text-[14.5px] leading-7 text-ink-500">{copy.successText}</p>
                   <button
                     type="button"
-                    onClick={() => setSent(false)}
+                    onClick={() => { submissionId.current = crypto.randomUUID(); setSent(false); }}
                     className="mt-2 rounded-xl border-2 border-ink-900 px-6 py-2.5 text-[14px] font-bold text-ink-900 transition-colors hover:border-brand-500 hover:bg-brand-500 hover:text-white"
                   >
                     {copy.another}

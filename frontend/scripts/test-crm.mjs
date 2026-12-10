@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { isOverdue, paidFor, summarize, labelFor, dealStages } from '../src/admin/crm/model.ts';
+import { isOverdue, paidFor, summarize, labelFor, dealStages, spreadsheetXml } from '../src/admin/crm/model.ts';
 
 const deals = [
   { id: 'open', stage: 'proposal', value: 10000, probability: 50 },
@@ -18,4 +18,9 @@ assert.equal(isOverdue({ status: 'open', due_date: '2026-11-04' }, '2026-11-05')
 assert.equal(isOverdue({ status: 'open', due_date: '2026-11-05' }, '2026-11-05'), false, 'Today is not overdue');
 assert.equal(isOverdue({ status: 'done', due_date: '2026-11-04' }, '2026-11-05'), false);
 assert.equal(labelFor(dealStages, 'won'), 'تم الفوز');
-console.log('CRM calculations, stage labels, payment allocation and follow-up boundaries passed.');
+const excel = spreadsheetXml(['Lead ID', 'Note', 'Amount'], [['120247719247890139', '=1+2 < 4 & "yes"', 125.5]]);
+assert.ok(excel.includes('<Data ss:Type="String">120247719247890139</Data>'));
+assert.ok(excel.includes('<Data ss:Type="String">=1+2 &lt; 4 &amp; "yes"</Data>'));
+assert.ok(excel.includes('<Data ss:Type="Number">125.5</Data>'));
+assert.ok(!excel.includes('ss:Formula'));
+console.log('CRM calculations, stage labels, payment allocation, follow-up boundaries and Excel encoding passed.');
