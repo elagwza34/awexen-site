@@ -1,3 +1,4 @@
+import { metaPixelReady, trackMetaEvent } from "../lib/metaPixel";
 import { useRef, useState } from "react";
 import { trackConversion } from "../lib/analytics";
 import { Link } from "react-router-dom";
@@ -75,6 +76,7 @@ export default function Contact() {
     e.preventDefault();
     if (submitting.current || sent) return;
     submitting.current = true;
+    const metaConsentAtSubmit = metaPixelReady();
     setBusy(true);
     setError(null);
 
@@ -104,6 +106,7 @@ export default function Contact() {
       }
 
       trackConversion("generate_lead", submissionId.current);
+      if (metaConsentAtSubmit) trackMetaEvent("Lead", submissionId.current);
       setSent(true);
       setForm({ name: "", phone: "", email: "", service: "", budget: "", message: "" });
     } catch (submitError) {

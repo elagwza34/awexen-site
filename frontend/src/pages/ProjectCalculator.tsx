@@ -1,3 +1,4 @@
+import { metaPixelReady, trackMetaEvent } from "../lib/metaPixel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { calculate, visibleQuestions, type Answer, type Answers, type Estimate } from "../shared/calculator/engine.ts";
@@ -188,6 +189,7 @@ export default function ProjectCalculator() {
     if (!started.current) {
       started.current = true;
       trackCalculator("started", sessionId, next);
+      trackMetaEvent("CalculatorStarted");
     }
     trackCalculator("project_selected", sessionId, next);
   };
@@ -219,6 +221,7 @@ export default function ProjectCalculator() {
     }
     if (estimateRequest.current?.key !== answerKey) estimateRequest.current = { key: answerKey, id: crypto.randomUUID() };
     const controller = new AbortController();
+    const metaEventId = metaPixelReady() ? estimateRequest.current.id : undefined;
     estimateFlight.current = controller;
     setGenerating(true);
     setEstimateFailed(false);
@@ -227,6 +230,7 @@ export default function ProjectCalculator() {
       if (controller.signal.aborted) return;
       setSaved(result);
       trackCalculator("completed", sessionId, projectId);
+      if (metaEventId) trackMetaEvent("CalculatorCompleted", metaEventId);
       trackCalculator("estimate_generated", sessionId, projectId);
       setFocusRequested((index) => index + 1);
     } catch (error) {

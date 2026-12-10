@@ -1,3 +1,4 @@
+import { trackMetaEvent } from "./metaPixel";
 import { googleTrackingReady, injectAnalyticsScripts, metaLocationSafe, optionalTrackingAllowed } from "./admin";
 import { CONSENT_EVENT, CONSENT_KEY, hasOptionalConsent, readConsent } from "./consent";
 import { analyticsLocation, publicPage, safeExternalReferrer } from "./trackingPolicy";
@@ -26,7 +27,7 @@ export function trackNavigation(identity: string, pathname: string, search = "")
     const location = analyticsLocation(page, search);
     if (googleTrackingReady()) target.dataLayer?.push({ event: "awexen_navigation", page_location: location,
       page_title: page === "/" ? "AWEXEN | Home" : `AWEXEN | ${page.slice(1)}`, page_referrer: previousPage || safeExternalReferrer(document.referrer) });
-    if (target.__awexenMetaStarted && !window.location.search && !window.location.hash && page === pathname) target.fbq?.("track", "PageView");
+    trackMetaEvent("PageView");
     lastNavigation = identity;
     previousPage = location;
     return true;
@@ -43,6 +44,7 @@ export function trackConversion(event: "generate_lead" | "initiative_form_submit
 }
 
 export function trackWhatsApp() {
+  trackMetaEvent("WhatsAppClick");
   try {
     if (!googleTrackingReady()) return false;
     (window as TrackingWindow).dataLayer?.push({ event: "click_whatsapp" });

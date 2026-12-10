@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.employee-management]
 verify_jwt = false
+
+[functions.meta-leads-webhook]
+verify_jwt = false

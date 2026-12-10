@@ -1,3 +1,4 @@
+import { metaPixelReady, trackMetaEvent } from "../lib/metaPixel";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -331,6 +332,7 @@ export default function Quote() {
     }
 
     try {
+      const metaEventId = metaPixelReady() ? crypto.randomUUID() : undefined;
       const { error: insertError } = await supabase.from("quote_requests").insert([
         {
           name: form.name,
@@ -362,6 +364,7 @@ export default function Quote() {
       ]);
 
       if (insertError) throw insertError;
+      if (metaEventId) trackMetaEvent("Lead", metaEventId);
 
       setSent(true);
       setForm(EMPTY);
